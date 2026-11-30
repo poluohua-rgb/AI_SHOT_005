@@ -77,8 +77,11 @@ let playStartClock = 0;
 let playStartTime = 0;
 
 const postTimes = buildPosts().map((p) => p.t);
+// Rendering the soundtrack can take a few seconds on a slow machine, so playback never waits for it:
+// the picture starts at once and the sound joins in at the right offset as soon as it is ready.
 const soundtrackPromise = renderSoundtrack(postTimes).then((buf) => {
   soundtrack = buf;
+  if (playing) startSource(playStartTime + (clock() - playStartClock));
   return buf;
 }).catch((err) => {
   console.warn('soundtrack unavailable', err);
@@ -99,6 +102,15 @@ function stopSource() {
   }
 }
 
+function startSource(from) {
+  stopSource();
+  if (!audioCtx || !soundtrack || from >= DURATION) return;
+  source = audioCtx.createBufferSource();
+  source.buffer = soundtrack;
+  source.connect(gainNode);
+  source.start(0, Math.max(0, from));
+}
+
 function play(from = currentTime) {
   if (from >= DURATION - 0.02) from = 0;
   if (!audioCtx) {
@@ -111,13 +123,7 @@ function play(from = currentTime) {
     }
   }
   if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
-  stopSource();
-  if (audioCtx && soundtrack) {
-    source = audioCtx.createBufferSource();
-    source.buffer = soundtrack;
-    source.connect(gainNode);
-    source.start(0, from);
-  }
+  startSource(from);
   playStartClock = clock();
   playStartTime = from;
   playing = true;
@@ -150,16 +156,10 @@ function tick() {
   requestAnimationFrame(tick);
 }
 
-startBtn.addEventListener('click', async () => {
-  await soundtrackPromise;
-  play(0);
-});
-toggleBtn.addEventListener('click', async () => {
+startBtn.addEventListener('click', () => play(0));
+toggleBtn.addEventListener('click', () => {
   if (playing) pause();
-  else {
-    await soundtrackPromise;
-    play();
-  }
+  else play();
 });
 seekInput.addEventListener('input', () => seek(parseFloat(seekInput.value)));
 muteBtn.addEventListener('click', () => {
@@ -168,16 +168,13 @@ muteBtn.addEventListener('click', () => {
   muteBtn.textContent = muted ? 'Muted' : 'Sound';
 });
 muteBtn.textContent = muted ? 'Muted' : 'Sound';
-window.addEventListener('keydown', async (e) => {
+window.addEventListener('keydown', (e) => {
   if (e.code === 'Space') {
     e.preventDefault();
     toggleBtn.click();
   } else if (e.code === 'ArrowRight') seek(currentTime + (e.shiftKey ? 1 / 30 : 1));
   else if (e.code === 'ArrowLeft') seek(currentTime - (e.shiftKey ? 1 / 30 : 1));
-  else if (e.code === 'KeyR') {
-    await soundtrackPromise;
-    play(0);
-  }
+  else if (e.code === 'KeyR') play(0);
 });
 window.addEventListener('resize', () => {
   layout();
@@ -201,10 +198,7 @@ async function boot() {
   const t0 = params.has('t') ? parseFloat(params.get('t')) : 0;
   renderAt(t0);
   requestAnimationFrame(tick);
-  if (params.has('autoplay')) {
-    await soundtrackPromise;
-    play(t0);
-  }
+  if (params.has('autoplay')) play(t0);
 }
 
 const ready = boot();
