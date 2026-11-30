@@ -1,0 +1,21 @@
+{
+  "name": "ai-shot-005",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Scripted three.js recreation of the AI_SHOT_005 reference shot (40.77 s, 9:16)",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "capture": "node scripts/capture.mjs"
+  },
+  "dependencies": {
+    "@fontsource/noto-sans-sc": "^5.3.1",
+    "three": "^0.170.0"
+  },
+  "devDependencies": {
+    "puppeteer-core": "^25.19.0",
+    "vite": "^5.4.21"
+  }
+}

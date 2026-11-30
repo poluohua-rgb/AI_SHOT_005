@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <link rel="icon" href="data:," />
+    <title>AI_SHOT_005</title>
+  </head>
+  <body>
+    <div id="app">
+      <div id="stage">
+        <canvas id="gl"></canvas>
+        <canvas id="ui"></canvas>
+        <button id="start" type="button" aria-label="Play">
+          <span class="play-icon"></span>
+          <span class="play-label">播放 · Play</span>
+        </button>
+      </div>
+      <div id="controls">
+        <button id="toggle" type="button" aria-label="Play or pause">▶</button>
+        <input id="seek" type="range" min="0" max="40.77" step="0.01" value="0" aria-label="Seek" />
+        <span id="time">0.00 / 40.77</span>
+        <button id="mute" type="button" aria-label="Mute">Sound</button>
+      </div>
+    </div>
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
