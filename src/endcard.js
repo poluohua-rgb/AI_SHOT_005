@@ -3,10 +3,10 @@ import { clamp, lerp, lin, sstep, popIn, rng } from './util.js';
 import { CUT } from './timeline.js';
 import { box, cyl, cone, ball, rock, gable, mat, makeFigure } from './models.js';
 
-const STONE = 0xb5b2b8;
-const STONE_LIGHT = 0xcbc8cc;
-const STONE_DARK = 0x8f8b8e;
-const STONE_DEEP = 0x6f6b70;
+const STONE = 0xa29fa6;
+const STONE_LIGHT = 0xbdbac0;
+const STONE_DARK = 0x7f7b82;
+const STONE_DEEP = 0x5f5b62;
 const ROOF = 0x2f63e6;
 const ROOF_DARK = 0x1f47b8;
 const GOLD = 0xf2b521;
@@ -66,14 +66,14 @@ function skyTexture() {
 export function createEndCard() {
   const scene = new THREE.Scene();
   scene.background = skyTexture();
-  scene.fog = new THREE.Fog(0xb9cdea, 34, 120);
+  scene.fog = new THREE.Fog(0xb4c8ea, 30, 135);
 
   const camera = new THREE.PerspectiveCamera(40, 9 / 16, 0.5, 400);
   camera.position.set(0, 2.3, 21.7);
   camera.lookAt(0, 5.6, 0);
 
-  const hemi = new THREE.HemisphereLight(0xeaf3ff, 0xa7a9a2, 1.5);
-  const sun = new THREE.DirectionalLight(0xfff6e6, 2.1);
+  const hemi = new THREE.HemisphereLight(0xe6f0ff, 0x8f9a8c, 1.15);
+  const sun = new THREE.DirectionalLight(0xfff2dc, 2.7);
   sun.position.set(-9, 16, 14);
   sun.target.position.set(0, 3, 0);
   sun.castShadow = true;
@@ -103,6 +103,23 @@ export function createEndCard() {
       m.scale.set(1.6, 0.7, 1);
       m.receiveShadow = true;
       scene.add(m);
+    }
+    // rolling mounds and tufts in the foreground
+    for (let i = 0; i < 22; i++) {
+      const left = i % 2 === 0;
+      const x = (left ? -1 : 1) * (2.6 + rand() * 6.5) + (left ? -1.2 : 2.4);
+      const z = 6 + rand() * 12;
+      const r = 1.1 + rand() * 1.5;
+      const m = new THREE.Mesh(new THREE.SphereGeometry(r, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2), new THREE.MeshLambertMaterial({ color: [0x3fd02f, 0x2fbe2a, 0x52dc3a][i % 3] }));
+      m.scale.set(1.5, 0.3 + rand() * 0.22, 1);
+      m.position.set(x, 0, z);
+      m.receiveShadow = true;
+      scene.add(m);
+      for (let k = 0; k < 4; k++) {
+        const tuft = cone(0.09, 0.34 + rand() * 0.2, k % 2 ? 0x1c9c26 : 0x67e044, x + (rand() - 0.5) * r * 2.2, 0.3, z + (rand() - 0.5) * r, 4);
+        tuft.castShadow = false;
+        scene.add(tuft);
+      }
     }
     // dirt path from the door curling to the lower right
     const curve = new THREE.CatmullRomCurve3([
@@ -138,18 +155,22 @@ export function createEndCard() {
   // --- distant cliffs + trees ------------------------------------------------
   {
     const rand = rng(23);
-    for (let i = 0; i < 26; i++) {
-      const x = -60 + rand() * 120;
-      const z = -34 - rand() * 50;
-      const w = 9 + rand() * 14;
-      const h = 14 + rand() * 30 + (Math.abs(x) > 18 ? 12 : 0);
-      const d = 8 + rand() * 10;
-      const c = [0x8ea0c9, 0x8194bf, 0x99aad2][i % 3];
-      const b = box(w, h, d, c, x, h / 2, z);
-      b.castShadow = false;
-      scene.add(b);
-      const top = box(w * 1.02, 0.8, d * 1.02, 0xaab9dc, x, h + 0.4, z);
-      top.castShadow = false;
+    // Hazy rock pillars: tall faceted columns in clusters, paler with distance.
+    for (let i = 0; i < 46; i++) {
+      const far = rand();
+      const x = -70 + rand() * 140;
+      const z = -42 - far * 80;
+      const r = 8 + rand() * 9;
+      const h = 12 + rand() * 16 + far * 20 + (Math.abs(x) > 22 ? 9 : 0);
+      const tone = new THREE.Color(0x6c7cae).lerp(new THREE.Color(0x9fb1d8), far * 0.8 + rand() * 0.2);
+      const col = new THREE.Mesh(new THREE.CylinderGeometry(r * (0.72 + rand() * 0.18), r, h, 5, 1), new THREE.MeshLambertMaterial({ color: tone, flatShading: true }));
+      col.position.set(x, h / 2, z);
+      col.rotation.y = rand() * Math.PI;
+      scene.add(col);
+      const capR = r * 0.55;
+      const top = new THREE.Mesh(new THREE.CylinderGeometry(capR * 0.6, capR, h * 0.16, 5, 1), new THREE.MeshLambertMaterial({ color: tone.clone().lerp(new THREE.Color(0xd0dcf2), 0.35), flatShading: true }));
+      top.position.set(x + r * 0.1, h + h * 0.08, z);
+      top.rotation.y = rand() * Math.PI;
       scene.add(top);
     }
     for (const [x, z, s] of [[9.5, -9, 1.2], [11.2, -12, 1.5], [-10.5, -10, 1.3], [-12.5, -14, 1.6], [13.5, -8, 1.0]]) {
@@ -337,11 +358,11 @@ export function createEndCard() {
   crown.traverse((o) => {
     if (o.isMesh) o.material = mat(o.material.color.getHex(), { emissive: 0x3a2400 });
   });
-  part(at(crown, 0, 5.75, 1.05), 38.68, { from: 12 });
+  part(at(crown, 0, 5.75, 1.05), 38.5, { from: 12 });
 
   // --- builder (original stand-in figure) ---------------------------------------
-  const builder = makeFigure({ body: 0x2f63e6, helmet: 0xf08a24, legs: 0x26418f, scale: 1.25 });
-  builder.root.position.set(1.8, 0, 4.3);
+  const builder = makeFigure({ body: 0x2f63e6, sleeves: 0xf1ede4, helmet: 0x767c88, moustache: 0xe8822a, bib: 0x2a55c8, legs: 0xe9e4da, boots: 0x7a4a2c, gloves: 0xf1ede4, scale: 1.12 });
+  builder.root.position.set(2.5, 0, 3.4);
   for (const d of dust) {
     d.x = d.x * CASTLE_SCALE + CASTLE_X;
     d.y *= CASTLE_SCALE * 1.13;
@@ -393,19 +414,23 @@ export function createEndCard() {
     const hop = Math.max(0, Math.sin(Math.PI * lin(36.95, 37.3, t))) * 0.9;
     const wipe = sstep(39.0, 39.3, t) * (1 - sstep(40.0, 40.3, t));
     // He runs in from the foreground during the first third of a second.
-    const arrive = sstep(CUT, CUT + 0.36, t);
-    builder.root.position.x = lerp(-1.6, 1.8, arrive);
-    builder.root.position.z = lerp(10.5, 4.3, arrive);
-    builder.root.rotation.y = lerp(lerp(2.6, -1.25, sstep(CUT + 0.2, CUT + 0.4, t)), 0.15, done);
+    // He walks in from close to the camera with the hammer over his shoulder.
+    const arrive = sstep(CUT - 0.15, CUT + 0.5, t);
+    builder.root.position.x = lerp(-0.9, 2.5, arrive);
+    builder.root.position.z = lerp(13.2, 3.4, arrive);
+    builder.root.rotation.y = lerp(lerp(2.75, -1.25, sstep(CUT + 0.4, CUT + 0.6, t)), 0.15, done);
     builder.root.position.y = hop + (1 - done) * Math.max(0, Math.sin(cycle * Math.PI)) * 0.06;
-    builder.pose(t * 18, 1 - arrive, {
-      armR: lerp(strike, -0.25, done),
-      armL: lerp(strike * 0.8, -2.5 * wipe, done),
+    const walking = arrive < 1 ? 1 : 0;
+    const cheer = Math.max(0, Math.sin(Math.PI * lin(38.4, 38.95, t)));
+    builder.root.position.y += cheer * 0.7;
+    builder.pose(t * 15, walking * 0.8, {
+      armR: walking ? -2.6 : lerp(strike, -0.25 - cheer * 2.6, done),
+      armL: walking ? 0 : lerp(strike * 0.8, -2.5 * wipe - cheer * 2.6, done),
       armLz: -0.5 * wipe * done,
       lean: lerp(0.12 + (cycle > 0.6 ? 0.2 : 0), 0, done),
       lift: Math.sin(t * 3) * 0.015 * done,
     });
-    hammer.rotation.x = lerp(Math.PI / 2, 0.25, done);
+    hammer.rotation.x = walking ? 0.5 : lerp(Math.PI / 2, 0.25, done);
   }
 
   return { scene, camera, update, dust };

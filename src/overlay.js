@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { clamp, lerp, lin, sstep, popIn, windowPop, rng, polar } from './util.js';
 import {
-  CUT, T, PEN, SHEEP, MILLPEN, GOLD, GOLD_RING_R, HALL, wood, meat, gold, MEAT_ROW_T, GOLD_ROW_T, carriedPlanks, carriedMeat,
+  CUT, T, PEN, SHEEP, MILLPEN, GOLD, GOLD_RING_R, HALL, wood, meat, gold, MEAT_ROW_T, GOLD_ROW_T, carriedPlanks, carriedMeat, cameraAt,
 } from './timeline.js';
 
 export const W = 720;
@@ -144,10 +144,10 @@ function drawBang(g, x, y, s, color = '#e3202a', count = 1) {
   g.translate(x, y);
   g.rotate(0.22);
   for (let i = 0; i < count; i++) {
-    const ox = (i - (count - 1) / 2) * s * 0.42;
+    const ox = (i - (count - 1) / 2) * s * 0.46;
     g.lineJoin = 'round';
-    g.lineWidth = s * 0.16;
-    g.strokeStyle = '#ffffff';
+    g.lineWidth = s * 0.13;
+    g.strokeStyle = '#4a0d10';
     g.fillStyle = color;
     g.beginPath();
     g.moveTo(ox - s * 0.15, -s * 0.9);
@@ -307,13 +307,13 @@ function tick(g, x, y, s, color = '#ffffff') {
   g.stroke();
 }
 
-function healthBar(g, x, y, frac, color) {
-  const w = 36;
-  g.fillStyle = 'rgba(30,30,30,0.75)';
-  roundRect(g, x - w / 2 - 1.5, y - 4.5, w + 3, 9, 4);
+function healthBar(g, x, y, frac, color, k = 1) {
+  const w = 44 * k;
+  g.fillStyle = 'rgba(30,30,30,0.8)';
+  roundRect(g, x - w / 2 - 2 * k, y - 5.5 * k, w + 4 * k, 11 * k, 5 * k);
   g.fill();
   g.fillStyle = color;
-  roundRect(g, x - w / 2, y - 3, Math.max(4, w * frac), 6, 3);
+  roundRect(g, x - w / 2, y - 3.5 * k, Math.max(4, w * frac), 7 * k, 3.5 * k);
   g.fill();
 }
 
@@ -324,7 +324,7 @@ const glyphCache = new Map();
 function titleGlyph(ch, size) {
   const key = `${ch}|${size}`;
   if (glyphCache.has(key)) return glyphCache.get(key);
-  const pad = Math.ceil(size * 0.28);
+  const pad = Math.ceil(size * 0.3);
   const c = document.createElement('canvas');
   c.width = size + pad * 2;
   c.height = Math.ceil(size * 1.2) + pad * 2;
@@ -335,34 +335,32 @@ function titleGlyph(ch, size) {
   g.lineJoin = 'round';
   const cx = c.width / 2;
   const cy = c.height / 2;
-  const depth = size * 0.11;
+  const depth = size * 0.1;
+  const fat = size * 0.03; // the face is stroked as well as filled, which gives the heavy rounded strokes
+  const rim = fat + size * 0.06;
   // extruded base
-  g.strokeStyle = '#4a1e08';
-  g.fillStyle = '#4a1e08';
-  g.lineWidth = size * 0.2;
-  for (let d = depth; d >= 0; d -= 1) {
-    g.strokeText(ch, cx, cy + d);
-  }
-  g.strokeStyle = '#b8590e';
-  g.lineWidth = size * 0.1;
-  g.strokeText(ch, cx, cy + depth * 0.55);
-  // face
-  g.strokeStyle = '#7a3306';
-  g.lineWidth = size * 0.085;
+  g.strokeStyle = '#4f2006';
+  g.lineWidth = rim;
+  for (let d = depth; d >= 0; d -= 1) g.strokeText(ch, cx, cy + d);
+  g.strokeStyle = '#a34c0a';
+  g.lineWidth = rim * 0.72;
+  g.strokeText(ch, cx, cy + depth * 0.5);
+  // thin dark outline round the face
+  g.strokeStyle = '#6a2a05';
+  g.lineWidth = rim;
   g.strokeText(ch, cx, cy);
-  const grad = g.createLinearGradient(0, cy - size * 0.5, 0, cy + size * 0.5);
-  grad.addColorStop(0, '#fff6b0');
-  grad.addColorStop(0.42, '#ffd84a');
-  grad.addColorStop(0.58, '#ffb92a');
-  grad.addColorStop(1, '#f08a12');
+  // face
+  const grad = g.createLinearGradient(0, cy - size * 0.52, 0, cy + size * 0.5);
+  grad.addColorStop(0, '#fffcd6');
+  grad.addColorStop(0.3, '#ffec72');
+  grad.addColorStop(0.55, '#ffc928');
+  grad.addColorStop(0.8, '#fba414');
+  grad.addColorStop(1, '#f28a0c');
+  g.strokeStyle = grad;
   g.fillStyle = grad;
+  g.lineWidth = fat;
+  g.strokeText(ch, cx, cy);
   g.fillText(ch, cx, cy);
-  // top highlight
-  g.save();
-  g.globalCompositeOperation = 'source-atop';
-  g.fillStyle = 'rgba(255,255,255,0.28)';
-  g.fillRect(0, 0, c.width, cy - size * 0.16);
-  g.restore();
   glyphCache.set(key, c);
   return c;
 }
@@ -370,7 +368,7 @@ function titleGlyph(ch, size) {
 /** chars: optional per-character {dy, sx, sy, alpha} */
 export function drawTitle(g, cx, cy, size, chars = null) {
   const step = size * 0.93;
-  const scales = [1, 1, 1, 1.06];
+  const scales = [1.02, 0.98, 1, 1.05];
   TITLE.forEach((ch, i) => {
     const st = chars ? chars[i] : null;
     if (st && st.alpha <= 0) return;
@@ -383,7 +381,7 @@ export function drawTitle(g, cx, cy, size, chars = null) {
     const h = (img.height / 2) * sy;
     g.save();
     g.translate(x, y);
-    g.rotate([-0.02, 0.015, -0.01, 0.02][i]);
+    g.rotate([-0.055, 0.03, -0.015, 0.05][i]);
     g.drawImage(img, -w / 2, -h / 2 + (1 - sy) * size * 0.5, w, h);
     g.restore();
   });
@@ -443,27 +441,27 @@ export function createOverlay(canvas) {
   }
 
   // --- world-space effects ---------------------------------------------------
-  function floaters(t, t0, t1, anchor, text, every = 0.17, seed = 1) {
+  function floaters(t, t0, t1, anchor, text, every = 0.17, seed = 1, z = 1) {
     if (t < t0 || t > t1 + 0.7) return;
     const rand = rng(seed);
     const n = Math.floor((t1 - t0) / every);
     for (let j = 0; j <= n; j++) {
-      const jx = (rand() - 0.5) * 60;
-      const jy = (rand() - 0.5) * 20;
+      const jx = (rand() - 0.5) * 70 * z;
+      const jy = (rand() - 0.5) * 30 * z;
       const age = t - (t0 + j * every);
       if (age < 0 || age > 0.65) continue;
       const [x, y] = head(anchor, 1.3);
       const k = age / 0.65;
       g.save();
       g.globalAlpha = 1 - sstep(0.6, 1, k);
-      g.font = `900 ${17 * popIn(age, 0, 0.12)}px ${FONT}`;
+      g.font = `900 ${24 * z * popIn(age, 0, 0.12)}px ${FONT}`;
       g.textAlign = 'center';
       g.lineJoin = 'round';
-      g.lineWidth = 3.5;
-      g.strokeStyle = 'rgba(20,70,20,0.75)';
-      g.strokeText(text, x + 38 + jx, y + jy - k * 46);
-      g.fillStyle = '#5df05a';
-      g.fillText(text, x + 38 + jx, y + jy - k * 46);
+      g.lineWidth = 5 * z;
+      g.strokeStyle = 'rgba(16,60,16,0.9)';
+      g.strokeText(text, x + 62 * z + jx, y + jy - k * 60 * z);
+      g.fillStyle = '#4cf05a';
+      g.fillText(text, x + 62 * z + jx, y + jy - k * 60 * z);
       g.restore();
     }
   }
@@ -546,39 +544,60 @@ export function createOverlay(canvas) {
 
   function worldEffects(t, anchors, fence) {
     const king = anchors.king;
-    const [kx, ky] = head(king, 2.05);
+    const z = clamp(cameraAt(t)[2] / 75, 0.45, 1.6);
+    const [kx, ky] = head(king, 2.3);
 
     // --- floaters ---------------------------------------------------------
-    floaters(t, 3.45, 4.35, king, '+100', 0.17, 1);
-    floaters(t, 13.3, 14.8, king, '+100', 0.17, 2);
-    floaters(t, 19.8, 21.6, anchors.villagers[0], '+100', 0.2, 3);
-    floaters(t, 19.9, 21.6, anchors.villagers[1], '+100', 0.2, 4);
+    floaters(t, 3.45, 4.35, king, '+100', 0.17, 1, z);
+    floaters(t, 13.3, 14.8, king, '+100', 0.17, 2, z);
+    floaters(t, 19.8, 21.6, anchors.villagers[0], '+100', 0.2, 3, z);
+    floaters(t, 19.9, 21.6, anchors.villagers[1], '+100', 0.2, 4, z);
 
     // --- flying resources ---------------------------------------------------
-    const stackTop = (j, ts) => project(king.x, 1.0 + carriedPlanks(ts) * 0.16 + carriedMeat(ts) * 0.082, king.z);
+    const stackTop = (j, ts) => project(king.x, 1.0 + carriedPlanks(ts) * 0.11 + carriedMeat(ts) * 0.14, king.z);
     const postsIn = (a, b) => fence.posts.filter((p) => p.t >= a && p.t <= b + 0.05);
     const toPosts = (list) => (j, ts) => {
       const p = list.length ? list[Math.min(list.length - 1, Math.floor((j * 7919) % list.length))] : { x: king.x, z: king.z };
       return project(p.x, 0.6, p.z);
     };
-    flyers(t, 4.42, 5.2, 12, stackTop, toPosts(postsIn(T.nookBuild[0], T.nookBuild[1])), drawLog, 34);
-    flyers(t, 14.82, 16.1, 26, stackTop, toPosts(postsIn(T.millPen[0], T.millPen[1])), drawLog, 34);
-    flyers(t, 24.31, 25.8, 30, stackTop, toPosts(postsIn(T.goldCorridor[0], T.goldRing[1])), drawLog, 34);
+    flyers(t, 4.42, 5.2, 12, stackTop, toPosts(postsIn(T.nookBuild[0], T.nookBuild[1])), drawLog, 44 * z);
+    flyers(t, 14.82, 16.1, 26, stackTop, toPosts(postsIn(T.millPen[0], T.millPen[1])), drawLog, 44 * z);
+    flyers(t, 24.31, 25.0, 24, stackTop, toPosts(postsIn(T.goldCorridor[0], T.goldRing[1])), drawLog, 44 * z);
     const shedPt = () => project(anchors.shed.x + 0.6, 0.9, anchors.shed.z);
-    flyers(t, T.meatFly[0], T.meatFly[1], 22, shedPt, (j, ts) => project(king.x, 1.2, king.z), drawSteak, 36, 0.42);
+    // Steaks burst out over the shed as a honeycomb cluster, hang there, then stream to the king.
+    {
+      const n = 20;
+      const [bx, by] = project(anchors.shed.x + 0.9, 1.3, anchors.shed.z + 0.3);
+      const kingPt = project(king.x, 1.6, king.z);
+      for (let j = 0; j < n; j++) {
+        const born = T.meatFly[0] - 0.12 + j * 0.012;
+        const leave = lerp(T.meatFly[0] + 0.3, T.meatFly[1], j / (n - 1));
+        if (t < born || t > leave + 0.3) continue;
+        const row = Math.floor(j / 5);
+        const col = j % 5;
+        const hx = bx + (col - 2 + (row % 2) * 0.5 - 0.25) * 54 * z;
+        const hy = by + (row - 1.5) * 40 * z;
+        const grow = popIn(t, born, 0.16);
+        const u = clamp((t - leave) / 0.3);
+        const e = u * u;
+        drawSteak(g, lerp(hx, kingPt[0], e), lerp(hy, kingPt[1], e) - Math.sin(Math.PI * u) * 30 * z, 52 * z * grow * (1 - 0.45 * e), '#ffe21a');
+      }
+    }
     flyers(t, T.feed[0], T.feed[1], 22, (j, ts) => project(king.x, 1.2, king.z),
-      (j) => project(anchors.villagers[j % 2].x, 0.5, anchors.villagers[j % 2].z), drawSteak, 34, 0.36);
+      (j) => project(anchors.villagers[j % 2].x, 0.5, anchors.villagers[j % 2].z), drawSteak, 44 * z, 0.36);
 
     // --- rival: emoji, projectiles ------------------------------------------
-    const [rx, ry] = head(anchors.rival, 2.05);
+    const [rx, ry] = head(anchors.rival, 2.3);
     if (t < T.rivalGone) {
       let s = windowPop(t, 0.8, 1.35);
-      if (s > 0) drawBang(g, rx + 4, ry - 6, 44 * s);
-      s = Math.max(windowPop(t, 5.2, 5.5), windowPop(t, T.redGone, T.redGone + 0.5));
-      if (s > 0) drawBang(g, rx + 4, ry - 6, 44 * s);
+      if (s > 0) drawBang(g, rx + 4 * z, ry - 6 * z, 80 * z * s);
+      s = windowPop(t, 5.2, 5.5);
+      if (s > 0) drawBang(g, rx + 4 * z, ry - 6 * z, 80 * z * s);
+      s = windowPop(t, T.redGone, T.redGone + 0.5);
+      if (s > 0) drawBang(g, rx + 4 * z, ry - 6 * z, 80 * z * s, '#e3202a', 2);
       s = windowPop(t, 5.6, 7.3);
-      if (s > 0) drawEmoji(g, rx, ry - 14, 17 * s, 'devil');
-      if (t > T.fight[0] && t < T.rivalGone) healthBar(g, rx, ry + 8, 1 - lin(T.fight[0] + 0.3, T.rivalGone, t) * 0.95, '#f0413a');
+      if (s > 0) drawEmoji(g, rx, ry - 20 * z, 24 * z * s, 'devil');
+      if (t > T.fight[0] && t < T.rivalGone) healthBar(g, rx, ry + 8 * z, 1 - lin(T.fight[0] + 0.3, T.rivalGone, t) * 0.95, '#f0413a', z);
     }
     const kingBody = project(king.x, 0.8, king.z);
     const rivalBody = project(anchors.rival.x, 1.0, anchors.rival.z);
@@ -625,31 +644,31 @@ export function createOverlay(canvas) {
 
     // --- king: marks, emoji, health -----------------------------------------
     let s = Math.max(windowPop(t, 0.8, 1.35), windowPop(t, 5.95, 6.35));
-    if (s > 0) drawBang(g, kx + 6, ky - 8, 46 * s);
-    s = windowPop(t, 11.5, 12.45);
-    if (s > 0) drawBang(g, kx + 4, ky - 30, 44 * s, '#e3202a', 2);
+    if (s > 0) drawBang(g, kx + 8 * z, ky - 8 * z, 84 * z * s);
+    s = windowPop(t, 11.5, 12.0);
+    if (s > 0 && t < 11.95) drawBang(g, kx + 6 * z, ky - 16 * z, 88 * z * s);
+    s = windowPop(t, 11.95, 12.45);
+    if (s > 0) drawBang(g, kx + 6 * z, ky - 16 * z, 88 * z * s, '#e3202a', 2);
     s = windowPop(t, 6.7, 7.5);
-    if (s > 0) drawEmoji(g, kx, ky - 16, 17 * s, 'scared');
+    if (s > 0) drawEmoji(g, kx, ky - 22 * z, 24 * z * s, 'scared');
     s = windowPop(t, 7.55, 9.0);
-    if (s > 0) drawEmoji(g, kx + 4, ky - 14, 17 * s, 'angry');
-    s = windowPop(t, 26.55, 27.0);
-    if (s > 0) drawEmoji(g, kx, ky - 14, 13 * s, 'star');
-    s = windowPop(t, 27.05, 27.55);
-    if (s > 0) drawEmoji(g, kx, ky - 14, 16 * s, 'smile');
+    if (s > 0) drawEmoji(g, kx + 4 * z, ky - 20 * z, 24 * z * s, 'angry');
+    s = windowPop(t, 26.55, 27.55);
+    if (s > 0) drawEmoji(g, kx, ky - 20 * z, 24 * z * s, 'smile');
     s = windowPop(t, 28.6, 29.3);
     if (s > 0) {
-      drawEmoji(g, kx, ky - 14, 16 * s, 'laugh');
+      drawEmoji(g, kx, ky - 20 * z, 24 * z * s, 'laugh');
       for (const sp of anchors.soldiers) {
-        const [sx, sy] = head(sp, 1.8);
-        drawEmoji(g, sx, sy - 12, 15 * s, 'laugh');
+        const [sx, sy] = head(sp, 2.0);
+        drawEmoji(g, sx, sy - 18 * z, 23 * z * s, 'laugh');
       }
     }
-    if (t > 5.9 && t < 7.5) healthBar(g, kx, ky + 6, t < 5.98 ? 1 : t < 6.32 ? 0.8 : t < 6.66 ? 0.6 : 0.42, '#52e04a');
+    if (t > 5.9 && t < 7.5) healthBar(g, kx, ky + 8 * z, t < 5.98 ? 1 : t < 6.32 ? 0.8 : t < 6.66 ? 0.6 : 0.42, '#52e04a', z);
     if (t > T.fight[0] && t < T.rivalGone) {
-      healthBar(g, kx, ky + 6, 0.9, '#52e04a');
+      healthBar(g, kx, ky + 8 * z, 0.9, '#52e04a', z);
       for (const sp of anchors.soldiers) {
-        const [sx, sy] = head(sp, 1.8);
-        healthBar(g, sx, sy + 6, 0.85, '#52e04a');
+        const [sx, sy] = head(sp, 2.0);
+        healthBar(g, sx, sy + 8 * z, 0.85, '#52e04a', z);
       }
     }
 
@@ -658,41 +677,53 @@ export function createOverlay(canvas) {
     const vmid = project((va[0].x + va[1].x) / 2, 0.9, (va[0].z + va[1].z) / 2);
     s = windowPop(t, T.helpBubble[0], T.helpBubble[1]);
     if (s > 0) {
+      // Red shout: lettering on a slight arc with two long wedges converging on the villagers.
+      const wob = 1 + Math.sin(t * 22) * 0.03;
       g.save();
-      g.translate(vmid[0] - 8, vmid[1] - 46);
-      g.scale(s, s);
-      g.rotate(-0.06);
-      g.font = `900 22px ${FONT}`;
-      g.textAlign = 'center';
-      g.textBaseline = 'middle';
+      g.translate(vmid[0] + 18 * z, vmid[1] - 96 * z);
+      g.scale(s * z * wob, s * z * wob);
       g.lineJoin = 'round';
-      g.lineWidth = 5;
-      g.strokeStyle = '#ffffff';
-      g.strokeText('救救我!', 0, 0);
-      g.fillStyle = '#e3202a';
-      g.fillText('救救我!', 0, 0);
-      // burst spikes
       for (const sx of [-1, 1]) {
         g.beginPath();
-        g.moveTo(sx * 30, 18);
-        g.lineTo(sx * 62, 46);
-        g.lineTo(sx * 40, 16);
+        g.moveTo(sx * 118, -6);
+        g.lineTo(sx * 92, -14);
+        g.lineTo(sx * 34, 78);
         g.closePath();
+        g.lineWidth = 5;
+        g.strokeStyle = '#4a0d10';
+        g.stroke();
+        g.fillStyle = '#e3202a';
         g.fill();
       }
+      g.font = `900 46px ${FONT}`;
+      g.textAlign = 'center';
+      g.textBaseline = 'middle';
+      const chars = ['救', '救', '我', '!'];
+      chars.forEach((ch, i) => {
+        const u = i - 1.5;
+        g.save();
+        g.translate(u * 46 - (i === 3 ? 8 : 0), -24 + u * u * 5);
+        g.rotate(u * 0.07);
+        g.lineWidth = 9;
+        g.strokeStyle = '#4a0d10';
+        g.strokeText(ch, 0, 0);
+        g.fillStyle = '#e3202a';
+        g.fillText(ch, 0, 0);
+        g.restore();
+      });
       g.restore();
     }
     va.forEach((p, i) => {
       const [x, y] = project(p.x, 1.0, p.z);
-      const bx = x - 22 + i * 16;
-      const by = y - 34 - i * 6;
-      const k = windowPop(t, T.hungry + i * 0.08, T.transform[0] - 0.05);
+      const bx = x - (18 - i * 78) * z;
+      const by = y - (92 - i * 56) * z;
+      const k = windowPop(t, T.hungry + i * 0.08, T.transform[0] - 0.05) * z;
       if (k > 0) {
         const fed = t > T.feed[0] + 0.55 + i * 0.35;
-        bubble(g, bx, by, 20 * k, fed ? '#3fd45a' : '#ffffff');
-        drawStomach(g, bx, by, 24 * k);
-        if (fed) tick(g, bx + 9 * k, by + 8 * k, 13 * k);
-        else if (t < T.feed[0]) drawBang(g, bx + 17 * k, by - 8 * k, 16 * k);
+        bubble(g, bx, by, 40 * k, fed ? '#3fd45a' : '#ffffff');
+        drawStomach(g, bx, by, 46 * k);
+        if (fed) tick(g, bx + 18 * k, by + 16 * k, 26 * k);
+        else if (t < T.feed[0]) drawBang(g, bx + 33 * k, by - 22 * k, 34 * k);
       }
       // light pillar on transformation
       const u = lin(T.transform[0], T.transform[1], t);
@@ -700,20 +731,20 @@ export function createOverlay(canvas) {
         const a = Math.sin(Math.PI * u);
         g.save();
         g.globalCompositeOperation = 'lighter';
-        const grad = g.createLinearGradient(0, y - 130, 0, y + 14);
+        const grad = g.createLinearGradient(0, y - 120 * z, 0, y + 30 * z);
         grad.addColorStop(0, 'rgba(150,220,255,0)');
         grad.addColorStop(0.7, `rgba(170,230,255,${0.75 * a})`);
         grad.addColorStop(1, `rgba(255,255,255,${0.9 * a})`);
         g.fillStyle = grad;
-        g.fillRect(x - 16, y - 130, 32, 144);
-        puff(x, y + 6, 34, 0.7 * a, '200,240,255');
+        g.fillRect(x - 24 * z, y - 120 * z, 48 * z, 150 * z);
+        puff(x, y + 6, 54 * z, 0.7 * a, '200,240,255');
         g.restore();
       }
       const sg = windowPop(t, T.sigh[0] + i * 0.15, T.sigh[1]);
       if (sg > 0) {
         g.save();
-        g.translate(x + 30 - i * 10, y - 40 + i * 14);
-        g.scale(sg, sg);
+        g.translate(x + (44 - i * 10) * z, y - (70 - i * 14) * z);
+        g.scale(sg * z * 1.6, sg * z * 1.6);
         g.fillStyle = '#ffffff';
         roundRect(g, -24, -10, 48, 20, 9);
         g.fill();
@@ -735,8 +766,8 @@ export function createOverlay(canvas) {
     s = windowPop(t, T.hallBubble[0], T.hallBubble[1]);
     if (s > 0) {
       g.save();
-      g.translate(hx, hy - 6);
-      g.scale(s, s);
+      g.translate(hx, hy - 30 * z);
+      g.scale(s * z * 1.75, s * z * 1.75);
       g.fillStyle = '#ffffff';
       roundRect(g, -24, -24, 48, 48, 9);
       g.fill();
@@ -764,12 +795,12 @@ export function createOverlay(canvas) {
       g.closePath();
       g.fill();
       g.restore();
-      if (t > 27.0) drawBang(g, hx + 26 * s, hy - 26 * s, 26 * s);
+      drawBang(g, hx + 50 * s * z, hy - 62 * s * z, 44 * s * z);
     }
     s = windowPop(t, T.hallBubble[1], T.hall2 + 0.1);
     if (s > 0) {
-      bubble(g, hx, hy - 8, 20 * s, '#3fd45a');
-      tick(g, hx, hy - 8, 15 * s);
+      bubble(g, hx, hy - 30 * z, 38 * s * z, '#3fd45a');
+      tick(g, hx, hy - 30 * z, 28 * s * z);
     }
 
     // --- upgrade flames ------------------------------------------------------------

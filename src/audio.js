@@ -26,8 +26,11 @@ export async function renderSoundtrack(postTimes = [], sampleRate = 44100) {
   musicLP.frequency.setValueAtTime(16000, 0);
   musicLP.frequency.setValueAtTime(16000, T.dusk[0]);
   musicLP.frequency.exponentialRampToValueAtTime(900, CUT - 0.1);
+  // The pull-out is the quiet part of the piece: the band drops back as the light goes.
   music.gain.setValueAtTime(0.52, 0);
-  music.gain.setValueAtTime(0.52, CUT - 0.5);
+  music.gain.setValueAtTime(0.52, T.cityWall + 0.2);
+  music.gain.linearRampToValueAtTime(0.12, T.dusk[0] + 0.5);
+  music.gain.setValueAtTime(0.12, CUT - 0.5);
   music.gain.linearRampToValueAtTime(0, CUT - 0.02);
   music.connect(musicLP).connect(master);
   const sfx = ctx.createGain();
@@ -210,7 +213,7 @@ export async function renderSoundtrack(postTimes = [], sampleRate = 44100) {
   for (let t = 13.3; t < 14.8; t += 0.17) blip(t, 76 + Math.round((t - 13.3) * 6));
   for (let t = 19.75; t < 21.6; t += 0.2) blip(t, 79 + (Math.round(t * 5) % 3) * 2, 0.09);
   // logs thrown
-  for (const [a, b] of [[4.42, 5.2], [14.82, 16.0], [24.31, 25.7]]) for (let t = a; t < b; t += 0.12) whoosh(t, 0.12, 0.05, 900, 2600);
+  for (const [a, b] of [[4.42, 5.2], [14.82, 16.0], [24.31, 25.0]]) for (let t = a; t < b; t += 0.12) whoosh(t, 0.12, 0.05, 900, 2600);
 
   alert(0.8);
   alert(5.2);
@@ -249,6 +252,8 @@ export async function renderSoundtrack(postTimes = [], sampleRate = 44100) {
     o.stop(t + 0.46);
     lfo.stop(t + 0.46);
   }
+  whoosh(T.meatFly[0] - 0.12, 0.25, 0.16, 500, 3000);
+  for (let i = 0; i < 8; i++) pop(T.meatFly[0] - 0.1 + i * 0.03, 420 + i * 60, 0.09);
   for (let t = T.meatFly[0] + 0.3, i = 0; t < T.meatFly[1] + 0.3; t += 0.1, i++) pop(t, 480 + i * 22, 0.1);
   tone(T.helpBubble[0], midi(81), 0.14, { type: 'square', gain: 0.06 });
   tone(T.helpBubble[0] + 0.14, midi(78), 0.14, { type: 'square', gain: 0.06 });
@@ -315,10 +320,12 @@ export async function renderSoundtrack(postTimes = [], sampleRate = 44100) {
     tone(t + 0.03, midi(103), 0.15, { gain: 0.045 });
   }
   pop(T.hallBubble[1], 700, 0.18);
-  stab(T.hall2, [60, 64, 67, 72], 0.4, 0.055);
-  boom(T.hall2, 0.3);
-  stab(T.hall3, [62, 66, 69, 74], 0.4, 0.055);
-  stone(T.hall3 + 0.16, 0.35);
+  stab(T.hall2, [60, 64, 67, 72], 0.4, 0.08);
+  boom(T.hall2, 0.5);
+  chime(T.hall2 + 0.02, [72, 76, 79, 84], 0.09, 0.04, 0.5);
+  stab(T.hall3, [62, 66, 69, 74], 0.4, 0.08);
+  stone(T.hall3 + 0.16, 0.5);
+  chime(T.hall3 + 0.02, [74, 78, 81, 86], 0.09, 0.04, 0.5);
   whoosh(T.flames[0] - 0.05, 0.6, 0.3, 400, 5000);
   boom(T.flames[0] + 0.05, 0.55);
   stab(T.flames[0] + 0.05, [60, 67, 72, 76, 79], 1.0, 0.05);
@@ -328,13 +335,18 @@ export async function renderSoundtrack(postTimes = [], sampleRate = 44100) {
   }
   whoosh(T.city, 0.9, 0.14, 300, 2200);
   // counters rolling during the pull-out
-  for (let t = 33.0, i = 0; t < CUT - 0.1; t += 0.085, i++) tone(t, midi(84 + (i % 4)), 0.04, { type: 'square', gain: 0.018 });
-  tone(T.dusk[0], midi(48), CUT - T.dusk[0], { type: 'triangle', gain: 0.1, attack: 0.6, curve: 'lin' });
-  tone(T.dusk[0], midi(55), CUT - T.dusk[0], { type: 'sine', gain: 0.07, attack: 0.6, curve: 'lin' });
+  for (let t = 33.0, i = 0; t < CUT - 0.1; t += 0.085, i++) tone(t, midi(84 + (i % 4)), 0.04, { type: 'square', gain: 0.012 });
+  tone(T.dusk[0], midi(48), CUT - T.dusk[0], { type: 'triangle', gain: 0.045, attack: 0.6, curve: 'lin' });
+  tone(T.dusk[0], midi(55), CUT - T.dusk[0], { type: 'sine', gain: 0.03, attack: 0.6, curve: 'lin' });
 
   // --- end card ------------------------------------------------------------------
   whoosh(CUT, 0.25, 0.14, 800, 3000);
-  for (let k = 0; k < 6; k++) clink(CUT + 0.101 + k * 0.45, 0.16);
+  // footsteps on the path, then hammer blows until the last stone is up
+  for (let k = 0; k < 4; k++) thud(CUT + 0.05 + k * 0.14, 0.12);
+  for (let k = 0; k < 5; k++) clink(CUT + 0.65 + k * 0.45, 0.2);
+  // light bed under the build: bass and a rising arpeggio
+  [36, 36, 41, 43].forEach((n, i) => tone(CUT + 0.1 + i * 0.6, midi(n), 0.55, { type: 'triangle', gain: 0.2, attack: 0.01 }));
+  [60, 64, 67, 72, 65, 69, 72, 77, 67, 71, 74, 79].forEach((n, i) => tone(CUT + 0.1 + i * 0.2, midi(n), 0.25, { gain: 0.07 }));
   const lands = [
     [35.78, 0.5], [35.84, 0.5], [35.98, 0.3], [36.02, 0.4], [36.08, 0.4], [36.7, 0.5], [36.74, 0.5], [36.8, 0.55],
     [36.86, 0.25], [37.38, 0.3], [37.42, 0.3], [37.48, 0.45],
@@ -345,8 +357,8 @@ export async function renderSoundtrack(postTimes = [], sampleRate = 44100) {
   for (const t of [37.9, 37.94, 37.98, 38.02]) pop(t, 500 + (t - 37.88) * 2200, 0.16);
   tone(37.78, 400, 0.22, { to: 1300, gain: 0.08 });
   tone(37.86, 500, 0.2, { to: 1500, gain: 0.07 });
-  boom(38.68, 0.7);
-  clink(38.68, 0.2);
+  boom(38.5, 0.8);
+  clink(38.5, 0.25);
   chime(38.7, [84, 88, 91, 96], 0.08, 0.04, 0.6);
   [38.7, 38.78, 38.86, 38.95].forEach((t, i) => {
     stone(t, 0.5, -0.4 + i * 0.27);
@@ -360,7 +372,35 @@ export async function renderSoundtrack(postTimes = [], sampleRate = 44100) {
   kick(39.3, 0.4, sfx);
   noise(39.0, 1.4, { gain: 0.07, type: 'highpass', freq: 6000, attack: 0.01 });
 
-  return ctx.startRendering();
+  const buffer = await ctx.startRendering();
+  normalise(buffer, -15);
+  return buffer;
+}
+
+// Brings the mix to an ordinary playback level (mean level in dBFS) with a soft knee instead of hard clipping.
+function normalise(buffer, targetDb) {
+  const chans = [];
+  for (let c = 0; c < buffer.numberOfChannels; c++) chans.push(buffer.getChannelData(c));
+  const soft = (v) => {
+    const a = Math.abs(v);
+    return a < 0.6 ? v : Math.sign(v) * (0.6 + 0.38 * Math.tanh((a - 0.6) / 0.38));
+  };
+  const meanDb = (gain) => {
+    let sum = 0;
+    let n = 0;
+    for (const d of chans) {
+      for (let i = 0; i < d.length; i += 3) {
+        const v = soft(d[i] * gain);
+        sum += v * v;
+        n++;
+      }
+    }
+    return 10 * Math.log10(sum / n + 1e-12);
+  };
+  let gain = 1;
+  for (let k = 0; k < 6; k++) gain *= Math.pow(10, (targetDb - meanDb(gain)) / 20);
+  gain = Math.min(gain, 12);
+  for (const d of chans) for (let i = 0; i < d.length; i++) d[i] = soft(d[i] * gain);
 }
 
 export function audioBufferToWav(buffer) {

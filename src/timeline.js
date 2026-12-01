@@ -1,4 +1,5 @@
 import { track, smoothTrack, polar, lin, clamp } from './util.js';
+import { CAMERA_PATH, CAMERA_PATH_FPS } from './camera-path.js';
 
 export const DURATION = 40.77;
 export const CUT = 35.4667; // hard cut to the end card
@@ -8,20 +9,22 @@ export const FPS = 30;
 // World layout (x = east, z = south, units roughly "fence post = 0.5 wide")
 // ---------------------------------------------------------------------------
 export const HALL = [0, 0];
-export const PEN = { c: [-0.6, 0.3], r: 5 }; // main blue pen
-export const GOLD = { c: [1.8, -10.1], r: 3.6 }; // red pen around the gold rock
-export const GOLD_RING_R = 4.6;
-export const SHEEP = { c: [-6.9, -4.2], r: 3.3 };
-export const MILLPEN = { c: [-8.0, 3.0], r: 3.9 };
-export const MILL = [-8.5, 3.9];
+export const PEN = { c: [0, 0.1], r: 4.9 }; // main blue pen
+export const GOLD = { c: [3.3, -11.3], r: 3.95 }; // red pen around the gold rock
+export const GOLD_RING_R = 5.5;
+export const SHEEP = { c: [-5.6, -5.4], r: 3.3 };
+export const MILLPEN = { c: [-5.9, 3.4], r: 4.5 };
+export const MILL = [-7.1, 4.4];
 export const VILLAGERS = [
-  [-7.2, 1.5],
-  [-6.4, 2.3],
+  [-6.4, 0.95],
+  [-5.65, 1.6],
 ];
-export const RIVAL = [GOLD.c[0] - 1.0, GOLD.c[1] + 0.8];
+export const RIVAL = [0.9, -10.3];
 export const NOOK_DEG = 128;
 export const NECK_DEG = 141;
 export const NOOK = polar(PEN.c[0], PEN.c[1], 5.5, NOOK_DEG);
+// The king is out of sight between these two times (end of the gold ring, back at the pen).
+export const KING_BLINK = [26.38, 26.5];
 
 // ---------------------------------------------------------------------------
 // HUD counters (values read off the reference HUD)
@@ -67,115 +70,93 @@ export const carriedMeat = (t) => (t > 9 && t < 18.7 ? Math.round(meat(t) / 10) 
 // King path
 // ---------------------------------------------------------------------------
 const pp = (r, deg) => polar(PEN.c[0], PEN.c[1], r, deg);
-const sp = (r, deg) => polar(SHEEP.c[0], SHEEP.c[1], r, deg);
+const gp = (r, deg) => polar(GOLD.c[0], GOLD.c[1], r, deg);
+const mp = (r, deg) => polar(MILLPEN.c[0], MILLPEN.c[1], r, deg);
 
+// Keeps a measured point at most `r` away from a pen centre (the king always runs just inside the fence).
+const inside = (c, r, p) => {
+  const dx = p[0] - c[0];
+  const dz = p[1] - c[1];
+  const d = Math.hypot(dx, dz);
+  return d <= r ? p : [c[0] + (dx / d) * r, c[1] + (dz / d) * r];
+};
+
+/** Angle (degrees, about the pen centre) the king has reached on his opening lap. */
 export const kingAngle = track([
-  [0, 22], [1.7, 128],
+  [0, 7], [0.5, 45], [1.0, 75], [1.7, 110], [2.2, 126],
+]);
+/** Angle of the king about the sawmill pen while he fences it in (he runs south, west, then north). */
+export const millAngle = track([
+  [15.3, 338], [15.5, 300], [15.75, 255], [16.0, 215], [16.25, 189], [16.5, 158], [16.75, 131], [17.0, 94],
+]);
+/** Angle of the king about the gold rock while the outer ring goes up. */
+export const goldAngle = track([
+  [25.2, 262], [25.3, 277], [25.45, 318], [25.75, 350], [25.9, 365], [26.05, 383], [26.35, 432],
 ]);
 
-const kingKeys = [];
-for (let i = 0; i <= 17; i++) {
-  const t = i * 0.1;
-  kingKeys.push([t, pp(4.3, kingAngle(t))]);
-}
+// Positions read off the reference on exact frames and unprojected with the measured camera.
+const kingKeys = [
+  [0.0, [3.95, -0.37]], [0.5, [2.76, -2.64]], [1.0, [1.18, -4.4]], [1.7, [-1.73, -4.62]], [2.2, [-3.07, -4.12]],
+].map(([t, p]) => [t, inside(PEN.c, PEN.r - 0.2, p)]);
 kingKeys.push(
-  [2.2, pp(3.4, 136)],
-  [5.2, pp(3.4, 136)],
-  [5.6, pp(5.4, NOOK_DEG)],
-  [6.38, pp(5.4, NOOK_DEG)],
-  [6.48, sp(2.6, 40)],
-  [6.6, sp(2.6, 80)],
-  [6.8, sp(2.6, 130)],
-  [7.0, sp(2.6, 180)],
-  [7.2, sp(2.6, 225)],
-  [7.4, sp(2.6, 265)],
-  [7.55, sp(2.5, 300)],
-  [7.68, sp(1.6, 300)],
-  [7.92, pp(5.3, NECK_DEG)],
-  [8.1, pp(5.1, NECK_DEG)],
-  [10.5, pp(5.1, NECK_DEG)],
-  [11.3, pp(3.4, 165)],
-  [12.4, pp(3.6, 196)],
-  [15.5, pp(3.6, 196)],
-  [16.5, [-5.1, 0.7]],
-  [22.9, [-5.1, 0.7]],
-  [23.3, [-3.0, 0.2]],
-  [23.8, pp(4.0, 77)],
-  [26.75, pp(4.0, 77)],
-  [27.15, [1.2, -6.4]],
-  [27.45, [1.0, -7.9]],
-  [29.3, [1.0, -7.9]],
-  [29.7, [1.5, -8.6]],
-  [36, [1.5, -8.6]],
+  [3.5, [-2.87, -2.78]], [5.2, [-2.87, -3.5]], [5.6, [-3.44, -5.16]], [6.0, [-3.6, -5.95]], [6.38, [-3.92, -6.23]],
+);
+for (const [t, p] of [
+  [6.6, [-4.83, -7.81]], [6.8, [-6.23, -8.44]], [7.0, [-7.51, -8.06]], [7.2, [-8.28, -6.51]], [7.4, [-7.93, -4.99]],
+  [7.55, [-7.3, -4.33]],
+]) kingKeys.push([t, inside(SHEEP.c, SHEEP.r - 0.6, p)]);
+kingKeys.push(
+  [7.68, [-5.84, -3.88]], [7.92, [-4.75, -2.95]], [8.1, [-4.65, -3.06]], [10.5, [-4.17, -2.97]],
+  [10.9, [-3.8, -2.0]], [11.3, [-3.69, -2.09]], [11.8, [-3.52, -2.27]], [12.4, [-3.61, -2.32]],
+  [13.0, [-3.88, -0.09]], [13.5, [-3.43, 1.18]], [14.0, [-2.71, 1.66]], [14.5, [-2.71, 1.91]],
+  [15.0, [-2.51, 2.25]], [15.2, [-2.9, 2.5]],
+);
+for (const t of [15.35, 15.5, 15.75, 16.0, 16.25, 16.5, 16.75, 17.0]) kingKeys.push([t, mp(MILLPEN.r - 0.6, millAngle(t))]);
+kingKeys.push(
+  [17.25, [-4.67, -0.26]], [17.5, [-4.72, 0.13]], [22.7, [-4.72, 0.18]], [22.9, [-5.01, 0.28]],
+  [23.1, [-4.37, -0.68]], [23.3, [-3.08, -1.78]], [23.55, [-1.81, -2.55]], [23.8, [-0.29, -3.45]],
+  [24.0, [-0.06, -4.3]], [24.5, [0.23, -4.5]], [24.8, [0.92, -4.1]], [25.0, [1.19, -4.38]], [25.15, [1.17, -4.29]],
+);
+for (const t of [25.3, 25.45, 25.6, 25.75, 25.9, 26.05, 26.2, 26.35]) kingKeys.push([t, gp(GOLD_RING_R - 0.75, goldAngle(t))]);
+kingKeys.push(
+  // He is back at the gap in the pen a few frames after the ring closes.
+  [KING_BLINK[0], gp(GOLD_RING_R - 0.75, goldAngle(26.35))], [KING_BLINK[1], [0.45, -5.3]],
+  [26.75, [0.45, -5.3]], [26.95, [0.71, -6.03]], [27.15, [0.94, -7.09]], [27.45, [0.85, -7.32]],
+  [28.0, [0.94, -6.95]], [28.7, [0.87, -6.79]], [28.9, [0.9, -7.1]], [29.1, [1.04, -8.32]], [29.3, [1.41, -9.72]],
+  [29.5, [1.73, -10.75]], [30.0, [1.68, -10.8]], [30.4, [1.85, -11.5]], [36, [1.85, -11.5]],
 );
 const kingTrack = smoothTrack(kingKeys);
+
+/** The rival fences in the gold rock during the opening, running clockwise round it. */
+export const rivalAngle = track([
+  [0, 366], [0.5, 336], [1.0, 283], [1.6, 215], [2.0, 203],
+]);
+export function rivalPos(t) {
+  if (t >= 2.5) return RIVAL;
+  const p = gp(GOLD.r - 0.3, rivalAngle(t));
+  const u = clamp((t - 2.0) / 0.5);
+  return [p[0] + (RIVAL[0] - p[0]) * u, p[1] + (RIVAL[1] - p[1]) * u];
+}
 export const kingPos = (t) => kingTrack(t);
 
 // ---------------------------------------------------------------------------
 // Camera: [t, [targetX, targetZ, pixelsPerUnit]]
 // pixelsPerUnit is measured on a 720-wide frame at the look-at target.
 // ---------------------------------------------------------------------------
-export const CAMERA_FOV = 20;
-export const CAMERA_PITCH = 55;
-const cameraTrack = smoothTrack([
-  [0.0, [3.0, -2.5, 80]],
-  [0.5, [1.1, -3.7, 80]],
-  [1.0, [-2.0, -4.5, 79]],
-  [1.5, [-3.8, -4.4, 75]],
-  [2.0, [-3.2, -3.8, 70]],
-  [4.6, [-3.2, -4.2, 70]],
-  [5.0, [-3.2, -5.1, 70]],
-  [5.5, [-3.9, -7.6, 70]],
-  [6.0, [-4.1, -8.3, 70]],
-  [6.5, [-6.2, -7.2, 70]],
-  [7.0, [-7.8, -7.2, 70]],
-  [7.5, [-6.4, -3.6, 70]],
-  [8.0, [-5.2, -2.6, 72]],
-  [9.0, [-5.3, -3.1, 72]],
-  [9.6, [-6.0, -3.2, 72]],
-  [10.1, [-6.0, -3.2, 72]],
-  [10.6, [-4.8, -2.3, 72]],
-  [11.0, [-4.4, -1.6, 70]],
-  [11.6, [-6.2, 1.2, 63]],
-  [12.1, [-6.2, 1.4, 63]],
-  [12.6, [-4.8, 0.4, 70]],
-  [13.0, [-4.0, 1.1, 71]],
-  [15.0, [-4.0, 1.3, 71]],
-  [15.4, [-7.0, 3.6, 54]],
-  [15.8, [-8.5, 3.4, 48]],
-  [16.2, [-10.3, 2.0, 53]],
-  [16.7, [-8.4, 1.6, 60]],
-  [17.0, [-7.5, 1.3, 62]],
-  [17.5, [-6.8, 0.7, 70]],
-  [18.0, [-6.6, 0.0, 70]],
-  [19.5, [-6.6, 0.0, 70]],
-  [20.0, [-7.8, 1.0, 67]],
-  [21.0, [-7.8, 1.0, 67]],
-  [21.5, [-6.9, 0.0, 68]],
-  [22.5, [-6.3, -0.3, 68]],
-  [23.05, [-5.1, -1.0, 70]],
-  [23.42, [0.3, -5.0, 80]],
-  [23.8, [0.2, -5.4, 80]],
-  [24.6, [0.2, -5.4, 80]],
-  [24.85, [0.9, -5.0, 76]],
-  [25.25, [2.4, -5.0, 60]],
-  [26.4, [2.4, -4.9, 61]],
-  [27.0, [0.7, -7.5, 88]],
-  [28.6, [0.4, -7.6, 88]],
-  [29.1, [0.5, -9.2, 88]],
-  [29.5, [0.5, -10.0, 88]],
-  [30.08, [0.5, -8.4, 80]],
-  [30.6, [-0.4, -0.4, 61]],
-  [31.2, [-0.5, -0.6, 60]],
-  [32.1, [-0.3, -1.4, 64]],
-  [32.5, [0.0, -1.7, 44]],
-  [33.0, [0.0, -1.2, 28]],
-  [35.5, [0.0, -1.2, 26.5]],
-]);
-// The keys ran slightly ahead of the reference when renders were compared with reference frames;
-// delaying the whole track by 0.22 s gave the closest match by eye.
-const CAMERA_SHIFT = 0.22;
-export const cameraAt = (t) => cameraTrack(t - CAMERA_SHIFT);
+export const CAMERA_FOV = 20.5;
+const CAM_STRIDE = 5;
+
+// Returns [targetX, targetZ, pixelsPerUnit, yawDegrees, pitchDegrees] from the measured path.
+export function cameraAt(t) {
+  const n = CAMERA_PATH.length / CAM_STRIDE;
+  const f = clamp(t * CAMERA_PATH_FPS, 0, n - 1);
+  const i = Math.min(n - 2, Math.floor(f));
+  const u = f - i;
+  const o = i * CAM_STRIDE;
+  const out = [0, 0, 0, 0, 0];
+  for (let k = 0; k < CAM_STRIDE; k++) out[k] = CAMERA_PATH[o + k] * (1 - u) + CAMERA_PATH[o + CAM_STRIDE + k] * u;
+  return out;
+}
 
 // ---------------------------------------------------------------------------
 // Fence build windows (posts pop in between t0 and t1)
@@ -188,7 +169,7 @@ export const T = {
   meatFly: [9.1, 10.0],
   helpBubble: [11.05, 12.5],
   hungry: 12.75,
-  millPen: [15.1, 16.5],
+  millPen: [15.2, 16.95],
   millRoof: 16.95,
   millTrack: [16.9, 17.4],
   feed: [17.36, 18.63],
@@ -198,7 +179,7 @@ export const T = {
   hallBubble: [23.3, 30.5],
   goldCorridor: [24.6, 25.1],
   goldRing: [25.1, 26.35],
-  redGone: 26.55,
+  redGone: 26.5,
   soldiers: 26.85,
   fight: [27.15, 28.6],
   rivalGone: 28.55,
@@ -206,10 +187,10 @@ export const T = {
   hall2: 31.15,
   hall3: 31.75,
   flames: [32.25, 32.8],
-  fencesGone: 32.4,
-  city: 32.65,
-  cityWall: 32.95,
-  dusk: [33.9, 35.45],
+  fencesGone: 32.36,
+  city: 32.5,
+  cityWall: 32.98,
+  dusk: [33.3, 35.45],
 };
 
 /** Run-cycle amount (0..1) from the king's speed. */

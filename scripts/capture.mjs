@@ -18,6 +18,8 @@ const outDir = resolve(opt('out', 'out'));
 const stills = opt('stills', null);
 const port = Number(opt('port', 4173));
 const fps = Number(opt('fps', 30));
+const every = Number(opt('every', 1)); // capture every Nth frame only (quick previews, no video)
+const until = Number(opt('until', Infinity)); // stop at this time in seconds
 
 const chrome = process.env.CHROME_PATH || [
   '/usr/local/bin/google-chrome', '/usr/bin/google-chrome', '/usr/bin/chromium', '/usr/bin/chromium-browser',
@@ -85,11 +87,17 @@ try {
     const framesDir = resolve(outDir, 'frames');
     rmSync(framesDir, { recursive: true, force: true });
     mkdirSync(framesDir, { recursive: true });
-    const total = Math.round(duration * fps);
-    for (let i = 0; i < total; i++) {
+    const total = Math.round(Math.min(duration, until) * fps);
+    for (let i = 0; i < total; i += every) {
       const d = await page.evaluate((tt) => window.__shot.frame(tt, 'image/jpeg', 0.95), i / fps);
       writeFileSync(resolve(framesDir, `${String(i).padStart(5, '0')}.jpg`), dataUrlToBuffer(d));
       if (i % 150 === 0) console.log(`frame ${i}/${total}`);
+    }
+    if (every > 1 || until < duration) {
+      console.log(framesDir);
+      await browser.close();
+      stopServer();
+      process.exit(0);
     }
     const wav = await page.evaluate('window.__shot.wavBase64()');
     const wavFile = resolve(outDir, 'soundtrack.wav');
