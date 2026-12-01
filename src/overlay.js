@@ -579,7 +579,7 @@ export function createOverlay(canvas) {
         const col = j % 5;
         const hx = bx + (col - 2 + (row % 2) * 0.5 - 0.25) * 54 * z;
         const hy = by + (row - 1.5) * 40 * z;
-        const grow = popIn(t, born, 0.16);
+        const grow = popIn(t, born + 0.08, 0.3);
         const u = clamp((t - leave) / 0.3);
         const e = u * u;
         drawSteak(g, lerp(hx, kingPt[0], e), lerp(hy, kingPt[1], e) - Math.sin(Math.PI * u) * 30 * z, 52 * z * grow * (1 - 0.45 * e), '#ffe21a');

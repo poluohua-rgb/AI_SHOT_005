@@ -18,9 +18,10 @@ function skyTexture() {
   c.height = 1280;
   const g = c.getContext('2d');
   const grad = g.createLinearGradient(0, 0, 0, 1280);
-  grad.addColorStop(0, '#86b4ea');
-  grad.addColorStop(0.45, '#a9c9ee');
-  grad.addColorStop(0.75, '#cfe1f4');
+  grad.addColorStop(0, '#c6d6e8');
+  grad.addColorStop(0.14, '#b2c9e4');
+  grad.addColorStop(0.32, '#a6c2e2');
+  grad.addColorStop(0.6, '#c2d6ee');
   grad.addColorStop(1, '#dcebf7');
   g.fillStyle = grad;
   g.fillRect(0, 0, 720, 1280);
@@ -46,16 +47,16 @@ function skyTexture() {
       const y = cy + (rand() - 0.5) * 70 * s;
       const r = (50 + rand() * 60) * s;
       const rg = g.createRadialGradient(x, y - r * 0.2, r * 0.1, x, y, r);
-      rg.addColorStop(0, 'rgba(255,255,255,0.98)');
-      rg.addColorStop(0.75, 'rgba(244,247,252,0.92)');
-      rg.addColorStop(1, 'rgba(232,238,248,0)');
+      rg.addColorStop(0, 'rgba(250,250,252,0.98)');
+      rg.addColorStop(0.7, 'rgba(232,234,242,0.92)');
+      rg.addColorStop(1, 'rgba(214,220,234,0)');
       g.fillStyle = rg;
       g.beginPath();
       g.arc(x, y, r, 0, Math.PI * 2);
       g.fill();
     }
   };
-  cloud(160, 120, 1.25);
+  cloud(170, 110, 1.45);
   cloud(640, 250, 0.9);
   cloud(40, 330, 0.6);
   const tex = new THREE.CanvasTexture(c);
@@ -66,7 +67,7 @@ function skyTexture() {
 export function createEndCard() {
   const scene = new THREE.Scene();
   scene.background = skyTexture();
-  scene.fog = new THREE.Fog(0xb4c8ea, 30, 135);
+  scene.fog = new THREE.Fog(0xa9bde0, 45, 170);
 
   const camera = new THREE.PerspectiveCamera(40, 9 / 16, 0.5, 400);
   camera.position.set(0, 2.3, 21.7);
@@ -89,7 +90,7 @@ export function createEndCard() {
   scene.add(hemi, sun, sun.target);
 
   // --- ground -------------------------------------------------------------
-  const ground = new THREE.Mesh(new THREE.PlaneGeometry(300, 200), new THREE.MeshLambertMaterial({ color: 0x34c42c }));
+  const ground = new THREE.Mesh(new THREE.PlaneGeometry(300, 200), new THREE.MeshLambertMaterial({ color: 0x1cb43c }));
   ground.rotation.x = -Math.PI / 2;
   ground.position.z = -60;
   ground.receiveShadow = true;
@@ -97,7 +98,7 @@ export function createEndCard() {
   {
     const rand = rng(17);
     for (let i = 0; i < 26; i++) {
-      const m = new THREE.Mesh(new THREE.CircleGeometry(1 + rand() * 2.2, 10), new THREE.MeshLambertMaterial({ color: rand() < 0.5 ? 0x58d83c : 0x1fae26 }));
+      const m = new THREE.Mesh(new THREE.CircleGeometry(1 + rand() * 2.2, 10), new THREE.MeshLambertMaterial({ color: rand() < 0.5 ? 0x3ccc50 : 0x129a32 }));
       m.rotation.x = -Math.PI / 2;
       m.position.set((rand() - 0.5) * 26, 0.01 + i * 0.0005, 2 + rand() * 16);
       m.scale.set(1.6, 0.7, 1);
@@ -110,13 +111,13 @@ export function createEndCard() {
       const x = (left ? -1 : 1) * (2.6 + rand() * 6.5) + (left ? -1.2 : 2.4);
       const z = 6 + rand() * 12;
       const r = 1.1 + rand() * 1.5;
-      const m = new THREE.Mesh(new THREE.SphereGeometry(r, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2), new THREE.MeshLambertMaterial({ color: [0x3fd02f, 0x2fbe2a, 0x52dc3a][i % 3] }));
+      const m = new THREE.Mesh(new THREE.SphereGeometry(r, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2), new THREE.MeshLambertMaterial({ color: [0x2cc446, 0x1cae3a, 0x42d256][i % 3] }));
       m.scale.set(1.5, 0.3 + rand() * 0.22, 1);
       m.position.set(x, 0, z);
       m.receiveShadow = true;
       scene.add(m);
       for (let k = 0; k < 4; k++) {
-        const tuft = cone(0.09, 0.34 + rand() * 0.2, k % 2 ? 0x1c9c26 : 0x67e044, x + (rand() - 0.5) * r * 2.2, 0.3, z + (rand() - 0.5) * r, 4);
+        const tuft = cone(0.09, 0.34 + rand() * 0.2, k % 2 ? 0x108a2c : 0x5cdc58, x + (rand() - 0.5) * r * 2.2, 0.3, z + (rand() - 0.5) * r, 4);
         tuft.castShadow = false;
         scene.add(tuft);
       }
@@ -124,7 +125,7 @@ export function createEndCard() {
     // dirt path from the door curling to the lower right
     const curve = new THREE.CatmullRomCurve3([
       new THREE.Vector3(0, 0, 2.2), new THREE.Vector3(0.6, 0, 5), new THREE.Vector3(3.2, 0, 8),
-      new THREE.Vector3(4.6, 0, 12), new THREE.Vector3(3.4, 0, 17), new THREE.Vector3(5, 0, 24),
+      new THREE.Vector3(4.3, 0, 11.4), new THREE.Vector3(2.2, 0, 15.2), new THREE.Vector3(0.4, 0, 18.6), new THREE.Vector3(-0.4, 0, 24),
     ]);
     const pos = [];
     const idx = [];
@@ -133,7 +134,7 @@ export function createEndCard() {
       const u = i / seg;
       const p = curve.getPoint(u);
       const tan = curve.getTangent(u);
-      const w = lerp(1.5, 3.4, u);
+      const w = lerp(1.3, 2.3, u);
       pos.push(p.x - (tan.z * w) / 2, 0.03, p.z + (tan.x * w) / 2, p.x + (tan.z * w) / 2, 0.03, p.z - (tan.x * w) / 2);
       if (i < seg) idx.push(i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 1, i * 2 + 3, i * 2 + 2);
     }
@@ -141,7 +142,7 @@ export function createEndCard() {
     geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
     geo.setIndex(idx);
     geo.computeVertexNormals();
-    const path = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ color: 0xb9a184, side: THREE.DoubleSide }));
+    const path = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ color: 0xae9676, side: THREE.DoubleSide }));
     path.receiveShadow = true;
     scene.add(path);
     // foreground log and stone
@@ -162,8 +163,9 @@ export function createEndCard() {
       const z = -50 - far * 80;
       const r = 5 + rand() * 7;
       const h = 12 + rand() * 16 + far * 20 + (Math.abs(x) > 22 ? 9 : 0);
-      const tone = new THREE.Color(0x7888bc).lerp(new THREE.Color(0xa9bae0), far * 0.8 + rand() * 0.2);
-      const col = new THREE.Mesh(new THREE.CylinderGeometry(r * (0.72 + rand() * 0.18), r, h, 5, 1), new THREE.MeshLambertMaterial({ color: tone, flatShading: true }));
+      const tone = new THREE.Color(0x6a7ab2).lerp(new THREE.Color(0x93a4d0), far * 0.8 + rand() * 0.2);
+      // a little self-light keeps the shaded faces from going dark, as in the hazy reference backdrop
+      const col = new THREE.Mesh(new THREE.CylinderGeometry(r * (0.72 + rand() * 0.18), r, h, 5, 1), new THREE.MeshLambertMaterial({ color: tone, emissive: tone.clone().multiplyScalar(0.3), flatShading: true }));
       col.position.set(x, h / 2, z);
       col.rotation.y = rand() * Math.PI;
       scene.add(col);
