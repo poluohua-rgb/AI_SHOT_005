@@ -545,6 +545,7 @@ export function createOverlay(canvas) {
   function worldEffects(t, anchors, fence) {
     const king = anchors.king;
     const z = clamp(cameraAt(t)[2] / 75, 0.45, 1.6);
+    const ze = z ** 0.4; // emoji shrink far less than the scene when the camera pulls back
     const [kx, ky] = head(king, 2.3);
 
     // --- floaters ---------------------------------------------------------
@@ -555,14 +556,15 @@ export function createOverlay(canvas) {
 
     // --- flying resources ---------------------------------------------------
     const stackTop = (j, ts) => project(king.x, 1.0 + carriedPlanks(ts) * 0.11 + carriedMeat(ts) * 0.14, king.z);
-    const postsIn = (a, b) => fence.posts.filter((p) => p.t >= a && p.t <= b + 0.05);
-    const toPosts = (list) => (j, ts) => {
-      const p = list.length ? list[Math.min(list.length - 1, Math.floor((j * 7919) % list.length))] : { x: king.x, z: king.z };
-      return project(p.x, 0.6, p.z);
+    // Logs leave the carried stack and drop into the loose bundle of posts that travels with the builder.
+    const toClump = (...ids) => (j) => {
+      const c = fence.clumps[ids[j % ids.length]];
+      const p = c.pos(clamp(t, c.t0 + 0.01, c.t1));
+      return project(p[0], 0.7, p[1]);
     };
-    flyers(t, 4.42, 5.2, 12, stackTop, toPosts(postsIn(T.nookBuild[0], T.nookBuild[1])), drawLog, 44 * z);
-    flyers(t, 14.82, 16.1, 26, stackTop, toPosts(postsIn(T.millPen[0], T.millPen[1])), drawLog, 44 * z);
-    flyers(t, 24.31, 25.0, 24, stackTop, toPosts(postsIn(T.goldCorridor[0], T.goldRing[1])), drawLog, 44 * z);
+    flyers(t, 4.42, 5.1, 12, stackTop, toClump(2), drawLog, 52 * z, 0.3);
+    flyers(t, 14.9, 15.24, 16, stackTop, toClump(4), drawLog, 52 * z, 0.3);
+    flyers(t, 24.3, 24.72, 20, stackTop, toClump(5, 6), drawLog, 52 * z, 0.3);
     const shedPt = () => project(anchors.shed.x + 0.6, 0.9, anchors.shed.z);
     // Steaks burst out over the shed as a honeycomb cluster, hang there, then stream to the king.
     {
@@ -594,9 +596,44 @@ export function createOverlay(canvas) {
       s = windowPop(t, 5.2, 5.5);
       if (s > 0) drawBang(g, rx + 4 * z, ry - 6 * z, 80 * z * s);
       s = windowPop(t, T.redGone, T.redGone + 0.5);
-      if (s > 0) drawBang(g, rx + 4 * z, ry - 6 * z, 80 * z * s, '#e3202a', 2);
+      if (s > 0) {
+        // red starburst badge with white marks
+        const bx = rx - 6 * z;
+        const by = ry - 34 * z;
+        const R = 58 * z * s;
+        g.save();
+        g.translate(bx, by);
+        g.rotate(-0.2);
+        g.beginPath();
+        for (let i = 0; i < 24; i++) {
+          const a = (i / 24) * Math.PI * 2;
+          const rr = i % 2 ? R * 0.72 : R;
+          g.lineTo(Math.cos(a) * rr, Math.sin(a) * rr);
+        }
+        g.closePath();
+        g.fillStyle = '#e8262c';
+        g.strokeStyle = '#8f1218';
+        g.lineWidth = 3 * z;
+        g.lineJoin = 'round';
+        g.stroke();
+        g.fill();
+        g.fillStyle = '#ffffff';
+        for (const ox of [-0.2, 0.2]) {
+          g.beginPath();
+          g.moveTo((ox - 0.11) * R, -0.5 * R);
+          g.lineTo((ox + 0.11) * R, -0.5 * R);
+          g.lineTo((ox + 0.05) * R, 0.14 * R);
+          g.lineTo((ox - 0.05) * R, 0.14 * R);
+          g.closePath();
+          g.fill();
+          g.beginPath();
+          g.arc(ox * R, 0.36 * R, 0.09 * R, 0, Math.PI * 2);
+          g.fill();
+        }
+        g.restore();
+      }
       s = windowPop(t, 5.6, 7.3);
-      if (s > 0) drawEmoji(g, rx, ry - 20 * z, 24 * z * s, 'devil');
+      if (s > 0) drawEmoji(g, rx, ry - 20 * z, 28 * ze * s, 'devil');
       if (t > T.fight[0] && t < T.rivalGone) healthBar(g, rx, ry + 8 * z, 1 - lin(T.fight[0] + 0.3, T.rivalGone, t) * 0.95, '#f0413a', z);
     }
     const kingBody = project(king.x, 0.8, king.z);
@@ -650,17 +687,17 @@ export function createOverlay(canvas) {
     s = windowPop(t, 11.95, 12.45);
     if (s > 0) drawBang(g, kx + 6 * z, ky - 16 * z, 88 * z * s, '#e3202a', 2);
     s = windowPop(t, 6.7, 7.5);
-    if (s > 0) drawEmoji(g, kx, ky - 22 * z, 24 * z * s, 'scared');
+    if (s > 0) drawEmoji(g, kx, ky - 22 * z, 28 * ze * s, 'scared');
     s = windowPop(t, 7.55, 9.0);
-    if (s > 0) drawEmoji(g, kx + 4 * z, ky - 20 * z, 24 * z * s, 'angry');
+    if (s > 0) drawEmoji(g, kx + 4 * z, ky - 20 * z, 28 * ze * s, 'angry');
     s = windowPop(t, 26.55, 27.55);
-    if (s > 0) drawEmoji(g, kx, ky - 20 * z, 24 * z * s, 'smile');
+    if (s > 0) drawEmoji(g, kx, ky - 20 * z, 28 * ze * s, 'smile');
     s = windowPop(t, 28.6, 29.3);
     if (s > 0) {
-      drawEmoji(g, kx, ky - 20 * z, 24 * z * s, 'laugh');
+      drawEmoji(g, kx, ky - 20 * z, 28 * ze * s, 'laugh');
       for (const sp of anchors.soldiers) {
         const [sx, sy] = head(sp, 2.0);
-        drawEmoji(g, sx, sy - 18 * z, 23 * z * s, 'laugh');
+        drawEmoji(g, sx, sy - 18 * z, 27 * ze * s, 'laugh');
       }
     }
     if (t > 5.9 && t < 7.5) healthBar(g, kx, ky + 8 * z, t < 5.98 ? 1 : t < 6.32 ? 0.8 : t < 6.66 ? 0.6 : 0.42, '#52e04a', z);
@@ -768,7 +805,8 @@ export function createOverlay(canvas) {
       g.save();
       g.translate(hx, hy - 30 * z);
       g.scale(s * z * 1.75, s * z * 1.75);
-      g.fillStyle = '#ffffff';
+      const paid = t > 30.82; // the bubble turns green once the hall has all it asked for
+      g.fillStyle = paid ? '#62d64c' : '#ffffff';
       roundRect(g, -24, -24, 48, 48, 9);
       g.fill();
       g.beginPath();
@@ -795,38 +833,57 @@ export function createOverlay(canvas) {
       g.closePath();
       g.fill();
       g.restore();
-      drawBang(g, hx + 50 * s * z, hy - 62 * s * z, 44 * s * z);
-    }
-    s = windowPop(t, T.hallBubble[1], T.hall2 + 0.1);
-    if (s > 0) {
-      bubble(g, hx, hy - 30 * z, 38 * s * z, '#3fd45a');
-      tick(g, hx, hy - 30 * z, 28 * s * z);
+      if (t < 30.82) drawBang(g, hx + 50 * s * z, hy - 62 * s * z, 44 * s * z);
+      else tick(g, hx + 44 * s * z, hy - 74 * s * z, 30 * s * z, '#2fbf3f');
     }
 
-    // --- upgrade flames ------------------------------------------------------------
+    // --- white flash as each city house pops up ---------------------------------------------
+    for (const h of anchors.housePops) {
+      const u = (t - h.t) / 0.24;
+      if (u < 0 || u > 1) continue;
+      const [px, py] = project(h.x, 0.5, h.z);
+      puff(px, py, 30 * z * (0.7 + 0.6 * u), 0.95 * (1 - u) ** 0.7, '255,255,255');
+    }
+
+    // --- upgrade light: a ring of thin golden shafts shooting up round the hall, then sparks -----
     {
       const u = lin(T.flames[0], T.flames[1], t);
       if (u > 0 && u < 1) {
-        const [fx, fy] = project(anchors.hall.x, 0.2, anchors.hall.z);
-        const a = Math.sin(Math.PI * Math.min(1, u * 1.15));
-        const sc = 1280 / 1280;
+        const a = Math.sin(Math.PI * Math.min(1, u * 1.25)) ** 0.7;
+        const rand = rng(77);
         g.save();
         g.globalCompositeOperation = 'lighter';
-        puff(fx, fy - 50, 190 * sc, 0.55 * a, '255,190,60');
-        for (let i = 0; i < 9; i++) {
-          const ox = (i - 4) * 21 + Math.sin(i * 3.1 + t * 30) * 5;
-          const hgt = (130 + ((i * 53) % 70)) * (0.5 + u) * a;
-          const grad = g.createLinearGradient(0, fy + 10, 0, fy - hgt);
-          grad.addColorStop(0, `rgba(255,236,150,${0.95 * a})`);
-          grad.addColorStop(0.55, `rgba(255,170,40,${0.8 * a})`);
-          grad.addColorStop(1, 'rgba(255,120,20,0)');
+        const [fx, fy] = project(anchors.hall.x, 0.6, anchors.hall.z);
+        puff(fx, fy - 30 * z, 190 * z, 0.5 * a, '255,196,70');
+        for (let i = 0; i < 64; i++) {
+          const ang = rand() * Math.PI * 2;
+          const rad = 1.3 + rand() * 1.0;
+          const [bx, by] = project(anchors.hall.x + Math.cos(ang) * rad * 1.25, 0, anchors.hall.z + Math.sin(ang) * rad);
+          const flick = 0.55 + 0.45 * Math.sin(t * 40 + i * 2.7);
+          const hgt = (90 + rand() * 230) * z * (0.35 + 0.85 * u) * flick;
+          const w = (9 + rand() * 20) * z;
+          const rise = u * (40 + rand() * 90) * z;
+          const grad = g.createLinearGradient(0, by - rise, 0, by - rise - hgt);
+          grad.addColorStop(0, 'rgba(255,170,30,0)');
+          grad.addColorStop(0.22, `rgba(255,206,70,${0.8 * a})`);
+          grad.addColorStop(0.55, `rgba(255,240,170,${0.62 * a})`);
+          grad.addColorStop(1, 'rgba(255,230,120,0)');
           g.fillStyle = grad;
-          g.beginPath();
-          g.moveTo(fx + ox - 15, fy + 10);
-          g.quadraticCurveTo(fx + ox - 13, fy - hgt * 0.5, fx + ox, fy - hgt);
-          g.quadraticCurveTo(fx + ox + 13, fy - hgt * 0.5, fx + ox + 15, fy + 10);
-          g.closePath();
-          g.fill();
+          g.fillRect(bx - w / 2, by - rise - hgt, w, hgt);
+        }
+        g.restore();
+      }
+      const v = lin(T.flames[0] + 0.25, T.flames[1] + 0.35, t);
+      if (v > 0 && v < 1) {
+        const rand = rng(78);
+        g.save();
+        g.globalCompositeOperation = 'lighter';
+        for (let i = 0; i < 22; i++) {
+          const ang = rand() * Math.PI * 2;
+          const rad = 1.3 + rand() * 1.4;
+          const [bx, by] = project(anchors.hall.x + Math.cos(ang) * rad * 1.25, 0.2 + rand() * 1.2 + v * 0.8, anchors.hall.z + Math.sin(ang) * rad);
+          const al = Math.sin(Math.PI * v) * (0.5 + 0.5 * Math.sin(t * 30 + i));
+          puff(bx, by, (5 + rand() * 4) * z, 0.9 * al, '255,236,150');
         }
         g.restore();
       }

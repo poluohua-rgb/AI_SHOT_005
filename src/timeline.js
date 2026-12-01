@@ -1,4 +1,4 @@
-import { track, smoothTrack, polar, lin, clamp } from './util.js';
+import { track, smoothTrack, polar, lin, lerp, clamp } from './util.js';
 import { CAMERA_PATH, CAMERA_PATH_FPS } from './camera-path.js';
 
 export const DURATION = 40.77;
@@ -10,11 +10,11 @@ export const FPS = 30;
 // ---------------------------------------------------------------------------
 export const HALL = [0, 0];
 export const PEN = { c: [0, 0.1], r: 4.9 }; // main blue pen
-export const GOLD = { c: [3.3, -11.3], r: 3.95 }; // red pen around the gold rock
+export const GOLD = { c: [3.0, -11.3], r: 3.95 }; // red pen around the gold rock
 export const GOLD_RING_R = 5.5;
 export const SHEEP = { c: [-5.6, -5.4], r: 3.3 };
-export const MILLPEN = { c: [-5.9, 3.4], r: 4.5 };
-export const MILL = [-7.1, 4.4];
+export const MILLPEN = { c: [-6.15, 3.4], r: 4.75 };
+export const MILL = [-7.5, 4.4];
 export const VILLAGERS = [
   [-6.4, 0.95],
   [-5.65, 1.6],
@@ -24,7 +24,6 @@ export const NOOK_DEG = 128;
 export const NECK_DEG = 141;
 export const NOOK = polar(PEN.c[0], PEN.c[1], 5.5, NOOK_DEG);
 // The king is out of sight between these two times (end of the gold ring, back at the pen).
-export const KING_BLINK = [26.38, 26.5];
 
 // ---------------------------------------------------------------------------
 // HUD counters (values read off the reference HUD)
@@ -86,13 +85,28 @@ export const kingAngle = track([
   [0, 7], [0.5, 45], [1.0, 75], [1.7, 110], [2.2, 126],
 ]);
 /** Angle of the king about the sawmill pen while he fences it in (he runs south, west, then north). */
+export const sheepAngle = track([[6.36, -18.5], [6.5, 60], [6.7, 100], [6.9, 130], [7.1, 175], [7.3, 215], [7.5, 307.5]]);
 export const millAngle = track([
   [15.3, 338], [15.5, 300], [15.75, 255], [16.0, 215], [16.25, 189], [16.5, 158], [16.75, 131], [17.0, 94],
 ]);
-/** Angle of the king about the gold rock while the outer ring goes up. */
-export const goldAngle = track([
-  [25.2, 262], [25.3, 277], [25.45, 318], [25.75, 350], [25.9, 365], [26.05, 383], [26.35, 432],
-]);
+// The outer wall round the gold is carried out from the top of the main pen by two helpers: one goes up the west
+// side and clockwise over the north, the other along the south-east and up the east side. They meet in the north-east.
+export const GOLD_GAP = [66, 99]; // degrees of the main pen that open for it
+export const WEST_ARM = [25.08, 25.5];
+export const EAST_ARM = [25.08, 25.3];
+export const westAngle = track([[25.5, 205], [25.6, 185], [25.75, 135], [25.9, 92], [26.05, 68], [26.2, 54]]);
+export const eastAngle = track([[25.3, 295], [25.6, 345], [25.75, 360], [25.9, 374], [26.05, 392], [26.2, 408]]);
+const mix = (a, b, u) => [lerp(a[0], b[0], u), lerp(a[1], b[1], u)];
+export const westArm = () => [polar(PEN.c[0], PEN.c[1], PEN.r, 113), polar(GOLD.c[0], GOLD.c[1], GOLD_RING_R, 205)];
+export const eastArm = () => [polar(PEN.c[0], PEN.c[1], PEN.r, GOLD_GAP[0] - 2), polar(GOLD.c[0], GOLD.c[1], GOLD_RING_R, 295)];
+/** Leading end of each half of the outer wall (where the loose bundle of posts is). */
+export function wallHead(side, t) {
+  const west = side === 0;
+  const [a, b] = west ? westArm() : eastArm();
+  const arm = west ? WEST_ARM : EAST_ARM;
+  if (t < arm[1]) return mix(a, b, lin(arm[0], arm[1], t));
+  return polar(GOLD.c[0], GOLD.c[1], GOLD_RING_R, west ? westAngle(t) : eastAngle(t));
+}
 
 // Positions read off the reference on exact frames and unprojected with the measured camera.
 const kingKeys = [
@@ -117,10 +131,9 @@ kingKeys.push(
   [23.1, [-4.37, -0.68]], [23.3, [-3.08, -1.78]], [23.55, [-1.81, -2.55]], [23.8, [-0.29, -3.45]],
   [24.0, [-0.06, -4.3]], [24.5, [0.23, -4.5]], [24.8, [0.92, -4.1]], [25.0, [1.19, -4.38]], [25.15, [1.17, -4.29]],
 );
-for (const t of [25.3, 25.45, 25.6, 25.75, 25.9, 26.05, 26.2, 26.35]) kingKeys.push([t, gp(GOLD_RING_R - 0.75, goldAngle(t))]);
 kingKeys.push(
-  // He is back at the gap in the pen a few frames after the ring closes.
-  [KING_BLINK[0], gp(GOLD_RING_R - 0.75, goldAngle(26.35))], [KING_BLINK[1], [0.45, -5.3]],
+  // He waits at the top of the pen while the helpers carry the wall round, then walks out through the gap.
+  [26.4, [1.1, -4.3]], [26.6, [0.3, -4.6]],
   [26.75, [0.45, -5.3]], [26.95, [0.71, -6.03]], [27.15, [0.94, -7.09]], [27.45, [0.85, -7.32]],
   [28.0, [0.94, -6.95]], [28.7, [0.87, -6.79]], [28.9, [0.9, -7.1]], [29.1, [1.04, -8.32]], [29.3, [1.41, -9.72]],
   [29.5, [1.73, -10.75]], [30.0, [1.68, -10.8]], [30.4, [1.85, -11.5]], [36, [1.85, -11.5]],
@@ -129,11 +142,13 @@ const kingTrack = smoothTrack(kingKeys);
 
 /** The rival fences in the gold rock during the opening, running clockwise round it. */
 export const rivalAngle = track([
-  [0, 366], [0.5, 336], [1.0, 283], [1.6, 215], [2.0, 203],
+  [0, 335], [0.5, 314], [1.0, 293], [1.5, 272], [2.0, 250],
 ]);
+/** Leading end of the red wall, which runs a little ahead of him (most of the ring is up when the shot opens). */
+export const redWallAngle = track([[0, 296], [0.5, 281], [1.0, 266], [1.5, 251], [1.9, 232], [2.05, 203]]);
 export function rivalPos(t) {
   if (t >= 2.5) return RIVAL;
-  const p = gp(GOLD.r - 0.3, rivalAngle(t));
+  const p = gp(GOLD.r - 0.75, rivalAngle(t));
   const u = clamp((t - 2.0) / 0.5);
   return [p[0] + (RIVAL[0] - p[0]) * u, p[1] + (RIVAL[1] - p[1]) * u];
 }
@@ -176,18 +191,20 @@ export const T = {
   transform: [18.95, 19.6],
   sawing: [19.75, 32.4],
   sigh: [21.85, 22.8],
-  hallBubble: [23.3, 30.5],
+  hallBubble: [23.3, 31.1],
   goldCorridor: [24.6, 25.1],
   goldRing: [25.1, 26.35],
-  redGone: 26.5,
+  redGone: 26.4,
   soldiers: 26.85,
   fight: [27.15, 28.6],
   rivalGone: 28.55,
   goldTrack: [29.65, 30.2],
   hall2: 31.15,
-  hall3: 31.75,
-  flames: [32.25, 32.8],
-  fencesGone: 32.36,
+  hallFrame: 31.32,
+  hallUpper: 31.47,
+  hall3: 31.74,
+  flames: [32.22, 32.85],
+  fencesGone: 32.3,
   city: 32.5,
   cityWall: 32.98,
   dusk: [33.3, 35.45],

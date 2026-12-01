@@ -662,53 +662,74 @@ export function makeHut() {
 /** Stone hall: stage 2 is the base with an open timber frame, stage 3 adds the upper room and roof. */
 export function makeBigHall() {
   const g = new THREE.Group();
-  g.add(rbox(2.5, 1.5, 2.2, COLORS.wall, 0, 0.75, 0, 0.04));
-  g.add(brickBox(2.56, 0.42, 2.26, 0, 0.21, 0));
-  g.add(box(2.62, 0.14, 2.32, 0x8f8b88, 0, 0.07, 0));
-  for (const [x, z] of [[-1.25, 1.1], [1.25, 1.1], [-1.25, -1.1], [1.25, -1.1]]) {
-    g.add(rbox(0.44, 1.8, 0.44, COLORS.stoneWhite, x, 0.9, z, 0.05));
-    g.add(rbox(0.52, 0.13, 0.52, 0xdc9a44, x, 1.86, z, 0.04));
-  }
-  g.add(plankBox(2.36, 0.08, 2.06, 0xb98a5c, 0, 1.53, 0));
-  // open timber frame
-  const frame = 0xe0a550;
-  for (const [x, z] of [[-0.78, 0.68], [0.78, 0.68], [-0.78, -0.68], [0.78, -0.68]]) g.add(box(0.2, 0.95, 0.2, frame, x, 2.0, z));
-  g.add(box(1.86, 0.2, 0.24, frame, 0, 2.52, 0.68), box(1.86, 0.2, 0.24, frame, 0, 2.52, -0.68));
-  g.add(box(0.24, 0.2, 1.6, frame, 0.78, 2.52, 0), box(0.24, 0.2, 1.6, frame, -0.78, 2.52, 0));
-  // lower wing on the right with an arched opening
-  g.add(brickBox(0.95, 0.72, 1.7, 1.7, 0.36, -0.05));
-  g.add(plankBox(1.0, 0.07, 1.74, 0xcfa070, 1.7, 0.75, -0.05));
-  g.add(box(0.34, 0.44, 0.06, 0x3a3432, 1.7, 0.24, 0.81));
-  for (const z of [0.78, -0.86]) g.add(rbox(0.3, 0.9, 0.3, COLORS.sandstone, 2.14, 0.45, z, 0.04));
-  // porch
-  for (const x of [-1.05, -0.35]) {
-    g.add(box(0.22, 0.2, 0.22, COLORS.stoneWhite, x, 0.1, 1.55));
-    g.add(box(0.13, 0.75, 0.13, 0xc98a48, x, 0.55, 1.55));
-  }
-  const porch = hipRoof(0.6, 0.55);
-  porch.position.set(-0.7, 0.9, 1.4);
-  g.add(porch);
-  g.add(box(0.4, 0.62, 0.05, 0x4a3a30, -0.7, 0.33, 1.12));
-  const lad = ladder(1.25);
-  lad.position.set(0.55, 0, 1.42);
-  lad.rotation.x = -0.3;
-  g.add(lad);
-  const lamp = lantern();
-  lamp.position.set(-1.75, 0, 1.25);
-  g.add(lamp);
+  const frameCol = 0xe0a550;
+  const TOP = 1.1; // height of the stone storey
 
+  // Stage 1: stone storey with a parapet, a lower wing on the right and a wooden door.
+  const base = new THREE.Group();
+  base.add(box(2.62, 0.14, 2.32, 0x8f8b88, 0, 0.07, 0));
+  base.add(brickBox(2.5, TOP, 2.2, 0, TOP / 2, 0));
+  base.add(plankBox(2.2, 0.06, 1.9, 0xd9a08a, 0, TOP + 0.01, 0));
+  for (const [w, d, x, z] of [[2.5, 0.16, 0, 1.02], [2.5, 0.16, 0, -1.02], [0.16, 2.2, -1.17, 0], [0.16, 2.2, 1.17, 0]]) {
+    base.add(box(w, 0.2, d, 0xe4e0da, x, TOP + 0.1, z));
+  }
+  base.add(brickBox(0.95, 0.72, 1.7, 1.7, 0.36, -0.05));
+  base.add(plankBox(0.9, 0.06, 1.6, 0xd9a08a, 1.7, 0.74, -0.05));
+  base.add(box(0.5, 0.66, 0.06, 0x8a5a34, -0.55, 0.33, 1.11));
+  base.add(box(0.03, 0.66, 0.07, 0x4a2e1c, -0.55, 0.33, 1.115));
+  base.add(box(0.62, 0.1, 0.08, 0x6f6a68, -0.55, 0.7, 1.11));
+  g.add(base);
+
+  // Stage 2: corner pillars with gold caps, open timber frame, ladder.
+  const frame = new THREE.Group();
+  for (const [x, z] of [[-1.25, 1.1], [1.25, 1.1], [-1.25, -1.1], [1.25, -1.1]]) {
+    frame.add(rbox(0.42, TOP + 0.34, 0.42, COLORS.stoneWhite, x, (TOP + 0.34) / 2, z, 0.05));
+    frame.add(rbox(0.5, 0.13, 0.5, 0xdc9a44, x, TOP + 0.38, z, 0.04));
+  }
+  for (const z of [0.78, -0.86]) {
+    frame.add(rbox(0.3, 0.92, 0.3, COLORS.stoneWhite, 2.14, 0.46, z, 0.04));
+    frame.add(rbox(0.36, 0.1, 0.36, 0xdc9a44, 2.14, 0.95, z, 0.03));
+  }
+  for (const [x, z] of [[-0.78, 0.68], [0.78, 0.68], [-0.78, -0.68], [0.78, -0.68]]) frame.add(box(0.2, 1.05, 0.2, frameCol, x, TOP + 0.52, z));
+  frame.add(box(1.86, 0.2, 0.24, frameCol, 0, TOP + 1.1, 0.68), box(1.86, 0.2, 0.24, frameCol, 0, TOP + 1.1, -0.68));
+  frame.add(box(0.24, 0.2, 1.6, frameCol, 0.78, TOP + 1.1, 0), box(0.24, 0.2, 1.6, frameCol, -0.78, TOP + 1.1, 0));
+  const lad = ladder(1.0);
+  lad.position.set(2.5, 0, 0.2);
+  lad.rotation.y = Math.PI / 2;
+  lad.rotation.x = -0.3;
+  frame.add(lad);
+  g.add(frame);
+
+  // Stage 3: white upper room with the crenel emblem, blue porch over the door, lamp.
+  const upper = new THREE.Group();
+  upper.add(rbox(1.42, 1.0, 1.22, 0xf3f0ea, 0, TOP + 0.52, 0, 0.04));
+  const badge = crownEmblem(0.7, 0x9c9ca6);
+  badge.position.set(0, TOP + 0.55, 0.62);
+  const badgeGold = crownEmblem(0.74, COLORS.gold);
+  badgeGold.position.set(0, TOP + 0.55, 0.63);
+  upper.add(badge, badgeGold);
+  for (const x of [-0.95, -0.15]) {
+    upper.add(box(0.2, 0.18, 0.2, COLORS.stoneWhite, x, 0.09, 1.6));
+    upper.add(box(0.12, 0.7, 0.12, 0xc98a48, x, 0.5, 1.6));
+  }
+  const porch = hipRoof(0.62, 0.6);
+  porch.position.set(-0.55, 0.84, 1.45);
+  upper.add(porch);
+  const lamp = lantern();
+  lamp.position.set(-1.75, 0, 1.3);
+  upper.add(lamp);
+  g.add(upper);
+
+  // Stage 4: pale blue band and the big shingle roof.
   const roof = new THREE.Group();
-  roof.add(rbox(1.5, 1.0, 1.3, COLORS.wall, 0, 2.1, 0, 0.05));
-  const badge = crownEmblem(0.66, COLORS.gold);
-  badge.position.set(0, 2.12, 0.66);
-  roof.add(badge);
-  roof.add(box(1.7, 0.14, 1.5, frame, 0, 2.66, 0));
-  const top = hipRoof(1.3, 1.3);
-  top.position.y = 2.7;
+  roof.add(box(1.62, 0.26, 1.42, 0xbcd6f2, 0, TOP + 1.3, 0));
+  roof.add(box(1.8, 0.1, 1.6, frameCol, 0, TOP + 1.46, 0));
+  const top = hipRoof(1.2, 1.55, 0x3f8fe8, 0x2f72d0);
+  top.position.y = TOP + 1.5;
   roof.add(top);
-  roof.add(rbox(0.16, 0.2, 0.16, COLORS.gold, 0, 4.05, 0, 0.05));
+  roof.add(rbox(0.2, 0.24, 0.2, COLORS.gold, 0, TOP + 3.05, 0, 0.05));
   g.add(roof);
-  return { group: g, roof };
+  return { group: g, base, frame, upper, roof, badge, badgeGold };
 }
 
 /** City house; `kind` picks one of a few silhouettes. */

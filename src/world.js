@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { DEG, clamp, lerp, lin, sstep, popIn, popOut, rng, polar } from './util.js';
 import {
   HALL, PEN, GOLD, GOLD_RING_R, SHEEP, MILLPEN, MILL, VILLAGERS, RIVAL, NOOK_DEG, NECK_DEG, T, CAMERA_FOV,
-  kingPos, kingSpeed, kingHeading, kingAngle, millAngle, goldAngle, rivalAngle, rivalPos, wood, KING_BLINK, cameraAt, carriedPlanks, carriedMeat, dusk,
+  kingPos, kingSpeed, kingHeading, kingAngle, millAngle, sheepAngle, westAngle, eastAngle, westArm, eastArm, wallHead, WEST_ARM, EAST_ARM, GOLD_GAP, rivalAngle, redWallAngle, rivalPos, wood, cameraAt, carriedPlanks, carriedMeat, dusk,
 } from './timeline.js';
 import {
   COLORS, mat, toy, box, rbox, cyl, cone, ball, rock, makeFigure, makeSheep, makeDeadTree, makeHut, makeBigHall,
@@ -133,7 +133,7 @@ export function buildPosts() {
     if (a > NOOK_DEG - 8.5 && a < NOOK_DEG + 8.5) off = 5.22 + rand() * 0.08;
     else if (a >= NOOK_DEG + 8.5 && a < NECK_DEG + 9) off = 7.4 + rand() * 0.08;
     else if (a > 175.8 && a < 224.2) off = 15.25 + ((224.2 - a) / 48) * 0.25;
-    else if (a > 66 && a < 88) off = T.goldCorridor[0] + rand() * 0.1;
+    else if (a > GOLD_GAP[0] && a < GOLD_GAP[1]) off = T.goldCorridor[0] - 0.1 + rand() * 0.1;
     return { t, off };
   });
   // The wall closes again beside the neck once the sheep ring is finished.
@@ -142,7 +142,7 @@ export function buildPosts() {
   // Rival's red pen around the gold rock.
   const redOff = (a) => T.redGone + (((a + 100) % 360) / 360) * 0.08;
   arc(GOLD.c, GOLD.r, 6, 203, (a) => ({ t: -10, band: 'red', off: redOff(a) }));
-  arc(GOLD.c, GOLD.r, 366, 203, (a) => ({ t: whenAngle(rivalAngle, 0, 2.0, a + 4, -1), band: 'red', off: redOff(a) }));
+  arc(GOLD.c, GOLD.r, 366, 203, (a) => ({ t: a >= 296 ? -10 : whenAngle(redWallAngle, 0, 2.05, a, -1), band: 'red', off: redOff(a) }));
 
   // Nook pushed out of the main pen toward the sheep.
   const apex = polar(PEN.c[0], PEN.c[1], 6.6, NOOK_DEG);
@@ -151,17 +151,18 @@ export function buildPosts() {
   line(apex, polar(PEN.c[0], PEN.c[1], 5, NOOK_DEG + 10.5), () => ({ t: nookT(), off: 6.5 + rand() * 0.08 }));
 
   // Sheep ring, thrown up while the king runs round the flock.
-  arc(SHEEP.c, SHEEP.r, -18.5, 307.5, (a, u) => ({ t: lerp(T.sheepRing[0], T.sheepRing[1], u) }));
+  arc(SHEEP.c, SHEEP.r, -18.5, 307.5, (a) => ({ t: whenAngle(sheepAngle, 6.36, 7.52, a) }));
 
   // Sawmill pen merging into the main pen.
-  arc(MILLPEN.c, MILLPEN.r, 348.3, 51.7, (a) => ({ t: a > 338 ? T.millPen[0] : a < 94 ? 17.0 - 0.1 + ((94 - a) / 42) * 0.1 : whenAngle(millAngle, 15.3, 17.0, a - 14, -1) }));
+  arc(MILLPEN.c, MILLPEN.r, 348.3, 51.7, (a) => ({ t: a > 338 ? T.millPen[0] : a < 94 ? 17.0 - 0.1 + ((94 - a) / 42) * 0.1 : whenAngle(millAngle, 15.3, 17.0, a + 16, -1) }));
 
-  // Corridor and ring that swallow the rival's pen.
-  const gp = (deg) => polar(GOLD.c[0], GOLD.c[1], GOLD_RING_R, deg);
-  line(polar(PEN.c[0], PEN.c[1], 5, 88), gp(245), (u) => ({ t: lerp(T.goldCorridor[0], T.goldCorridor[1], u) }));
-  line(polar(PEN.c[0], PEN.c[1], 5, 66), gp(269), (u) => ({ t: lerp(T.goldCorridor[0], T.goldCorridor[1], u) }));
-  arc(GOLD.c, GOLD_RING_R, 269, 437, (a, u) => ({ t: lerp(T.goldRing[0], T.goldRing[1], u) }));
-  arc(GOLD.c, GOLD_RING_R, 245, 77, (a, u) => ({ t: lerp(T.goldRing[0], T.goldRing[1], u) }));
+  // Outer wall that swallows the rival's pen. The gap in the main pen is fenced again while the wall goes up
+  // and opens for good when the red pen falls.
+  arc(PEN.c, PEN.r, GOLD_GAP[1], GOLD_GAP[0], (a, u) => ({ t: 25.15 + u * 0.22, off: T.redGone + rand() * 0.06 }));
+  line(...westArm(), (u) => ({ t: lerp(WEST_ARM[0], WEST_ARM[1], u) }));
+  line(...eastArm(), (u) => ({ t: lerp(EAST_ARM[0], EAST_ARM[1], u) }));
+  arc(GOLD.c, GOLD_RING_R, 205, 54, (a) => ({ t: whenAngle(westAngle, 25.5, 26.2, a - 3, -1) }));
+  arc(GOLD.c, GOLD_RING_R, 295, 414, (a) => ({ t: whenAngle(eastAngle, 25.3, 26.2, Math.min(408, a + 3)) }));
   return posts;
 }
 
@@ -172,24 +173,23 @@ for (let i = 0; i < 6; i++) CLUMP_SPOTS.push([Math.cos(i * 60 * DEG) * 0.38, Mat
 for (let i = 0; i < 12; i++) CLUMP_SPOTS.push([Math.cos((i * 30 + 15) * DEG) * (i % 2 ? 0.74 : 0.68), Math.sin((i * 30 + 15) * DEG) * (i % 2 ? 0.74 : 0.68)]);
 function buildClumps() {
   const gp = (r, deg) => polar(GOLD.c[0], GOLD.c[1], r, deg);
-  const penTop = (deg) => polar(PEN.c[0], PEN.c[1], PEN.r + 0.1, deg);
-  const along = (a, b, u) => [lerp(a[0], b[0], u), lerp(a[1], b[1], u)];
-  const ringT = (t) => lin(T.goldRing[0], T.goldRing[1], t);
   return [
     { band: 'blue', t0: -1, t1: 1.74, pos: (t) => polar(PEN.c[0], PEN.c[1], PEN.r, kingAngle(t) + 11), frac: (t) => 0.25 + 0.75 * clamp(wood(t) / 50) },
-    { band: 'red', t0: -1, t1: 2.0, pos: (t) => gp(GOLD.r, rivalAngle(t) - 13), frac: (t) => 1 - 0.75 * clamp(t / 2) },
+    { band: 'red', t0: -1, t1: 2.0, pos: (t) => gp(GOLD.r - 0.1, redWallAngle(t) - 7), frac: (t) => 1 - 0.75 * clamp(t / 2) },
     { band: 'blue', t0: 4.5, t1: 5.22, pos: () => polar(PEN.c[0], PEN.c[1], PEN.r + 0.9, NOOK_DEG), frac: (t) => clamp(wood(t) / 400) },
-    { band: 'blue', t0: 14.95, t1: 16.9, pos: (t) => polar(MILLPEN.c[0], MILLPEN.c[1], MILLPEN.r, millAngle(Math.max(15.3, t)) - 13), frac: (t) => 1 - 0.8 * lin(15.2, 16.9, t) },
-    {
-      band: 'blue', t0: 24.45, t1: T.goldRing[1],
-      pos: (t) => (t < T.goldCorridor[1] ? along(penTop(100), gp(GOLD_RING_R, 245), lin(T.goldCorridor[0], T.goldCorridor[1], t)) : gp(GOLD_RING_R, lerp(245, 77, ringT(t)) - 7)),
-      frac: (t) => 1 - 0.7 * lin(24.6, T.goldRing[1], t),
-    },
-    {
-      band: 'blue', t0: 24.45, t1: T.goldRing[1],
-      pos: (t) => (t < T.goldCorridor[1] ? along(penTop(58), gp(GOLD_RING_R, 269), lin(T.goldCorridor[0], T.goldCorridor[1], t)) : gp(GOLD_RING_R, lerp(269, 437, ringT(t)) + 7)),
-      frac: (t) => 1 - 0.7 * lin(24.6, T.goldRing[1], t),
-    },
+    { band: 'blue', t0: 6.2, t1: 7.5, pos: (t) => polar(SHEEP.c[0], SHEEP.c[1], SHEEP.r - 0.2, sheepAngle(Math.max(6.36, t)) + 16), frac: (t) => 0.75 - 0.6 * lin(6.36, 7.5, t) },
+    { band: 'blue', t0: 14.95, t1: 16.9, pos: (t) => polar(MILLPEN.c[0], MILLPEN.c[1], MILLPEN.r, millAngle(Math.max(15.3, t)) - 22), frac: (t) => 1 - 0.8 * lin(15.2, 16.9, t) },
+    ...[0, 1].map((side) => ({
+      band: 'blue', t0: 24.45, t1: 26.2,
+      pos: (t) => {
+        const start = polar(PEN.c[0], PEN.c[1], PEN.r + 1.05, side === 0 ? 105 : 67);
+        if (t < 25.08) return start;
+        const h = wallHead(side, t + 0.07);
+        const k = lin(25.08, 25.25, t);
+        return [lerp(start[0], h[0], k), lerp(start[1], h[1], k)];
+      },
+      frac: (t) => 1 - 0.75 * lin(25.0, 26.2, t),
+    })),
   ];
 }
 
@@ -322,7 +322,7 @@ function makeFence() {
       m.instanceColor.needsUpdate = true;
     }
   }
-  return { group, update, posts };
+  return { group, update, posts, clumps };
 }
 
 // ---------------------------------------------------------------------------
@@ -417,8 +417,9 @@ export function createWorld() {
   scene.add(ribbon(riverCurve, 5.0, 0.012, 0xd9a066));
   // Water and lamp-lit ground keep their own glow when the light turns to dusk.
   const glow = [];
+  const DEEP = new THREE.Color(0x1f62ee);
   const glowing = (mesh, strength) => {
-    glow.push({ material: mesh.material, base: mesh.material.color.clone(), strength });
+    glow.push({ material: mesh.material, base: mesh.material.color.clone(), strength, deep: DEEP });
     return mesh;
   };
   scene.add(glowing(ribbon(riverCurve, 4.3, 0.02, 0x8fd4f4), 0.1));
@@ -449,7 +450,7 @@ export function createWorld() {
     scene.add(streaks);
   }
   for (const [bx, bz] of [[-4.4, -20.5], [-17.6, 5.5]]) {
-    const bridge = makeBridge(5.6, 2.6);
+    const bridge = makeBridge(4.3, 2.1);
     let u = 0;
     let best = Infinity;
     for (let i = 0; i <= 400; i++) {
@@ -525,13 +526,14 @@ export function createWorld() {
     cliffs.add(box(160, 2.0, 60, 0x9c4c3a, 0, 1.0, -70));
     // waterfall and plunge pool
     const fallMat = new THREE.MeshLambertMaterial({ color: 0x58b8f2, emissive: 0x1a4a7a });
-    const fall = new THREE.Mesh(new THREE.BoxGeometry(3.0, 7.4, 0.5), fallMat);
-    fall.position.set(1.3, 3.6, -33.3);
+    const fall = new THREE.Mesh(new THREE.BoxGeometry(3.9, 9.4, 0.5), fallMat);
+    fall.position.set(1.7, 4.4, -33.3);
+    fall.rotation.z = -0.16; // the water slants down toward the west, like the reference fall
     cliffs.add(fall);
+    for (const [fx, fy, fw] of [[2.5, 8.9, 4.4], [1.6, 4.6, 4.0]]) cliffs.add(rbox(fw, 0.5, 0.9, 0xf4fbff, fx, fy, -33.0, 0.2, { emissive: 0x8a98a8 }));
     glow.push({ material: fallMat, base: new THREE.Color(0x1a4a7a), strength: 2.2, floor: 1 });
-    for (let i = 0; i < 7; i++) {
-      const st = box(0.14, 5.5 + rand() * 1.5, 0.06, 0xdff3ff, 0.1 + i * 0.4 + rand() * 0.1, 3.6, -33.02, { emissive: 0x6a8aa0 });
-      cliffs.add(st);
+    for (let i = 0; i < 9; i++) {
+      fall.add(box(0.14, 6.5 + rand() * 2.4, 0.06, 0xdff3ff, -1.6 + i * 0.4 + rand() * 0.1, (rand() - 0.5) * 1.2, 0.27, { emissive: 0x6a8aa0 }));
     }
     const pool = new THREE.Mesh(new THREE.CircleGeometry(3.5, 20), new THREE.MeshLambertMaterial({ color: COLORS.water }));
     pool.rotation.x = -Math.PI / 2;
@@ -567,16 +569,16 @@ export function createWorld() {
   scene.add(hut.group);
   const bigHall = makeBigHall();
   bigHall.group.position.set(HALL[0], 0, HALL[1]);
-  bigHall.group.rotation.y = 0.35;
+  bigHall.group.rotation.y = -0.6;
   scene.add(bigHall.group);
 
   // --- gold rock, mine hut, rival -------------------------------------------
   const goldRock = makeGoldRock();
-  const GOLD_SCALE = 0.86;
-  goldRock.position.set(GOLD.c[0] - 0.6, 0, GOLD.c[1] - 0.1);
+  const GOLD_SCALE = 0.84;
+  goldRock.position.set(GOLD.c[0] - 0.15, 0, GOLD.c[1] - 0.5);
   scene.add(goldRock);
   const mineHut = makeMineHut();
-  mineHut.group.position.set(GOLD.c[0] + 0.95, 0, GOLD.c[1] + 0.45);
+  mineHut.group.position.set(GOLD.c[0] + 1.1, 0, GOLD.c[1] + 0.1);
   mineHut.group.rotation.y = -0.3;
   scene.add(mineHut.group);
 
@@ -599,12 +601,12 @@ export function createWorld() {
       const r = rand() * 1.7;
       grassPatch.add(cone(0.06, 0.22 + rand() * 0.15, rand() < 0.3 ? 0x9cb05a : 0x9a7a3c, Math.cos(a) * r * 1.2, 0.1, Math.sin(a) * r * 0.85, 4));
     }
-    grassPatch.position.set(SHEEP.c[0] + 1.15, 0, SHEEP.c[1] - 0.4);
+    grassPatch.position.set(SHEEP.c[0] + 0.45, 0, SHEEP.c[1] - 0.4);
   }
   scene.add(grassPatch);
   const looseSheep = [[-0.7, -0.3, 0.6], [0.7, 0.0, 2.4], [0.2, 1.0, 4.0]].map(([dx, dz, rot], i) => {
     const s = makeSheep(i + 1);
-    s.position.set(SHEEP.c[0] + 1.15 + dx, 0, SHEEP.c[1] - 0.4 + dz);
+    s.position.set(SHEEP.c[0] + 0.45 + dx, 0, SHEEP.c[1] - 0.4 + dz);
     s.rotation.y = rot;
     scene.add(s);
     return s;
@@ -643,7 +645,7 @@ export function createWorld() {
 
   // --- dead trees -----------------------------------------------------------
   // [x, z, height, seed, time it is felled]
-  const TREES = [[-2.2, -2.3, 2.5, 3, 4.45], [-2.9, 1.5, 2.9, 4, 14.1], [-1.8, 1.95, 2.6, 5, 14.85], [-0.5, 3.3, 2.2, 8, 99], [4.4, 6.9, 2.6, 6, 99], [-11.6, 5.2, 2.4, 7, 99]];
+  const TREES = [[-2.2, -2.3, 2.5, 3, 4.45], [-2.9, 1.5, 2.9, 4, 14.1], [-1.8, 1.95, 2.6, 5, 14.85], [-0.5, 3.3, 2.2, 8, 99], [4.4, 6.9, 2.6, 6, 99], [-8.9, 3.7, 2.4, 7, 99]];
   const trees = TREES.map(([x, z, h, s]) => {
     const tr = makeDeadTree(h, s);
     tr.position.set(x, 0, z);
@@ -693,6 +695,7 @@ export function createWorld() {
   const city = new THREE.Group();
   const cityParts = [];
   const lamps = [];
+  const housePops = [];
   {
     const rand = rng(2024);
     const place = (obj, x, z, t, s = 1, rot = null) => {
@@ -703,16 +706,22 @@ export function createWorld() {
       cityParts.push({ obj, t });
       return obj;
     };
-    // [x, z, ridge rotation, scale]
-    const HOUSES = [
-      [-2.3, -8.3, 0.2, 1.45], [-2.4, -4.4, -0.5, 1.35], [-9.2, -2.2, 0.45, 1.4], [-5.1, -0.4, -0.15, 1.35], [-3.4, 3.9, 0.5, 1.35],
-      [1.1, 4.4, -0.35, 1.4], [-5.3, 6.9, 0.3, 1.3], [-0.6, 9.0, -0.2, 1.4], [3.2, 7.6, 0.6, 1.3], [6.9, 5.5, -0.5, 1.45],
-      [4.5, 1.9, 0.1, 1.35], [4.5, -2.9, 0.55, 1.4], [7.4, -5.0, -0.4, 1.35], [1.7, -9.6, 0.25, 1.1], [-8.6, 4.6, -0.6, 1.2],
-    ];
-    HOUSES.forEach(([x, z, rot, sc], i) => {
-      const h = makeHouse(300 + i);
-      place(h, x, z, T.city + 0.05 + (Math.hypot(x, z) / 11) * 0.3 + rand() * 0.08, sc, rot);
-      lamps.push(new THREE.Vector3(HALL[0] + x + Math.sin(rot) * 0.9, 0.7, HALL[1] + z + Math.cos(rot) * 0.9));
+    // Three loose rings of small houses round the hall; the inner ring pops up first.
+    const RESERVED = [[8.8, -0.9, 2.3], [3.8, -8.6, 1.7], [2.4, -7.0, 1.5], [-7.3, -0.8, 1.6]];
+    [[3.5, 7, 12], [6.4, 11, 0], [9.2, 14, 9]].forEach(([r, n, phase], ring) => {
+      for (let i = 0; i < n; i++) {
+        const a = (phase + (i * 360) / n + (rand() - 0.5) * 10) * DEG;
+        const rr = r + (rand() - 0.5) * 0.7;
+        const x = Math.cos(a) * rr;
+        const z = Math.sin(a) * rr;
+        const rot = (rand() - 0.5) * 1.3;
+        const sc = (ring === 0 ? 1.2 : 0.95) + rand() * 0.2;
+        if (RESERVED.some(([qx, qz, qr]) => Math.hypot(x - qx, z - qz) < qr)) continue;
+        const when = T.city + 0.08 + ring * 0.13 + rand() * 0.1;
+        place(makeHouse(300 + housePops.length), x, z, when, sc, rot);
+        housePops.push({ x: HALL[0] + x, z: HALL[1] + z, t: when });
+        lamps.push(new THREE.Vector3(HALL[0] + x + Math.sin(rot) * 0.9, 0.7, HALL[1] + z + Math.cos(rot) * 0.9));
+      }
     });
     place(makeStall(), -7.3, -0.8, T.city + 0.3, 1.25, 0.3);
     place(makeSilo(), 3.8, -8.6, T.city + 0.22, 1.35, 0);
@@ -738,7 +747,7 @@ export function createWorld() {
     const V = ANG.map((a) => polar(C[0], C[1], R, a));
     const shape = new THREE.Shape();
     V.forEach(([x, z], i) => (i ? shape.lineTo(x, -z) : shape.moveTo(x, -z)));
-    const yard = new THREE.Mesh(new THREE.ShapeGeometry(shape), new THREE.MeshLambertMaterial({ color: 0xd88a80 }));
+    const yard = new THREE.Mesh(new THREE.ShapeGeometry(shape), new THREE.MeshLambertMaterial({ color: 0xd9806a }));
     yard.rotation.x = -Math.PI / 2;
     yard.position.y = 0.016;
     yard.receiveShadow = true;
@@ -782,8 +791,6 @@ export function createWorld() {
       cityParts.push({ obj: tower, t: T.cityWall + (i / N) * 0.2 });
     }
   }
-  // The reference city reads a little wider than it is deep.
-  city.scale.set(1.1, 1, 1);
   city.position.set(HALL[0], 0, HALL[1]);
   scene.add(city);
 
@@ -822,6 +829,7 @@ export function createWorld() {
     shed: new THREE.Vector3(SHEEP.c[0], 0, SHEEP.c[1]),
     villagers: VILLAGERS.map(([x, z]) => new THREE.Vector3(x, 0, z)),
     soldiers: [new THREE.Vector3(), new THREE.Vector3()],
+    housePops,
     lamps,
     gold: new THREE.Vector3(GOLD.c[0] + 0.3, 0, GOLD.c[1]),
     mill: new THREE.Vector3(MILL[0], 0, MILL[1]),
@@ -829,24 +837,39 @@ export function createWorld() {
     goldTrack,
   };
 
-  const soldierPath = [
-    (t) => {
-      const u = sstep(T.soldiers, 27.45, t);
-      const v = sstep(29.3, 29.8, t);
-      return [lerp(lerp(-0.6, -0.2, u), 0.7, v), lerp(lerp(-3.2, -10.6, u), -11.1, v)];
-    },
-    (t) => {
-      const u = sstep(T.soldiers + 0.05, 27.5, t);
-      const v = sstep(29.3, 29.9, t);
-      return [lerp(lerp(0.8, 3.5, u), 3.98, v), lerp(lerp(-3.0, -10.0, u), -10.5, v)];
-    },
+  // The two helpers carry the outer wall round the gold, then close in on the rival from both sides.
+  const helperKeys = [
+    [[26.2, null], [26.6, [4.5, -15.4]], [26.9, [1.4, -14.6]], [27.2, [-0.5, -11.7]], [28.0, [-0.3, -11.4]], [29.3, [-0.3, -11.4]], [29.8, [0.45, -11.1]]],
+    [[26.2, null], [26.6, [5.0, -15.3]], [26.9, [5.8, -12.9]], [27.2, [5.1, -11.2]], [28.0, [4.0, -10.7]], [29.3, [4.0, -10.7]], [29.9, [3.75, -10.5]]],
   ];
+  const soldierPath = [0, 1].map((i) => (t) => {
+    const start = polar(PEN.c[0], PEN.c[1], PEN.r + 0.45, i === 0 ? 110 : 74);
+    if (t < 25.08) return start;
+    if (t <= 26.2) {
+      const h = wallHead(i, t - 0.06);
+      const [gx, gz] = GOLD.c;
+      const d = Math.hypot(h[0] - gx, h[1] - gz);
+      const inward = t < (i === 0 ? WEST_ARM[1] : EAST_ARM[1]) ? 0 : 0.55;
+      const q = [gx + ((h[0] - gx) / d) * (d - inward), gz + ((h[1] - gz) / d) * (d - inward)];
+      const k = lin(25.08, 25.25, t);
+      return [lerp(start[0], q[0], k), lerp(start[1], q[1], k)];
+    }
+    const keys = helperKeys[i];
+    keys[0][1] = keys[0][1] || soldierPath[i](26.2);
+    for (let j = 0; j < keys.length - 1; j++) {
+      if (t <= keys[j + 1][0]) {
+        const u = sstep(keys[j][0], keys[j + 1][0], t);
+        return [lerp(keys[j][1][0], keys[j + 1][1][0], u), lerp(keys[j][1][1], keys[j + 1][1][1], u)];
+      }
+    }
+    return keys[keys.length - 1][1];
+  });
 
   const baseHemi = new THREE.Color(0xfff4e6);
   const baseGround = new THREE.Color(0xd49a68);
   const baseSun = new THREE.Color(0xfff0d8);
-  const duskHemi = new THREE.Color(0xd0b0ff);
-  const duskGround = new THREE.Color(0xa080c0);
+  const duskHemi = new THREE.Color(0xc4a4ff);
+  const duskGround = new THREE.Color(0xa884d8);
   const duskSun = new THREE.Color(0xe0b8e8);
 
   function update(t) {
@@ -880,32 +903,45 @@ export function createWorld() {
     hemi.color.copy(baseHemi).lerp(duskHemi, dk);
     hemi.groundColor.copy(baseGround).lerp(duskGround, dk);
     sun.color.copy(baseSun).lerp(duskSun, dk);
-    sun.intensity = lerp(2.2, 0.42, dk);
-    hemi.intensity = lerp(1.5, 0.36, dk);
-    cityLight.intensity = dk * 36;
-    for (const gl of glow) gl.material.emissive.copy(gl.base).multiplyScalar(gl.strength * (gl.floor ? Math.max(dk, 1 / gl.strength) : dk));
+    sun.intensity = lerp(2.2, 0.36, dk);
+    hemi.intensity = lerp(1.5, 0.48, dk);
+    cityLight.intensity = dk * 22;
+    for (const gl of glow) {
+      gl.material.emissive.copy(gl.base).multiplyScalar(gl.strength * (gl.floor ? Math.max(dk, 1 / gl.strength) : dk));
+      if (gl.deep) {
+        gl.material.color.copy(gl.base).lerp(gl.deep, dk * 0.7);
+        gl.material.emissive.copy(gl.material.color).multiplyScalar(gl.strength * dk);
+      }
+    }
 
     // ---- fences -----------------------------------------------------------
     fence.update(t);
 
     // ---- hall -------------------------------------------------------------
-    const hutScale = popOut(t, T.hall2 - 0.1, 0.1);
+    const hutScale = popOut(t, T.hall2 - 0.06, 0.06);
     hut.group.visible = hutScale > 0.01;
     const squash = 1 + 0.18 * Math.sin(Math.PI * lin(T.hallBlue - 0.05, T.hallBlue + 0.3, t));
-    const pre = 1 + 0.12 * Math.sin(Math.PI * 3 * lin(30.7, T.hall2 - 0.1, t)) * lin(30.7, T.hall2 - 0.1, t);
-    hut.group.scale.set(hutScale * (2 - squash) * (2 - pre), hutScale * squash * pre, hutScale * (2 - squash) * (2 - pre)).multiplyScalar(HUT_SCALE);
+    // the hut stretches tall and thin just before it is replaced
+    const pre = 1 + 0.5 * sstep(30.93, T.hall2 - 0.06, t);
+    const thin = 1 - 0.22 * sstep(30.93, T.hall2 - 0.06, t);
+    hut.group.scale.set(hutScale * (2 - squash) * thin, hutScale * squash * pre, hutScale * (2 - squash) * thin).multiplyScalar(HUT_SCALE);
     hut.roofA.visible = t < T.hallBlue;
     hut.roofB.visible = t >= T.hallBlue;
     hut.pennant.rotation.y = Math.sin(t * 6) * 0.3;
-    const bh = popIn(t, T.hall2, 0.28);
+    const bh = popIn(t, T.hall2, 0.2);
     bigHall.group.visible = bh > 0;
     const flameK = lin(T.flames[0], T.flames[0] + 0.15, t) * (1 - lin(T.flames[1] - 0.15, T.flames[1], t));
-    bigHall.group.scale.setScalar(Math.max(0.001, bh) * (1 + 0.06 * flameK));
-    const roofK = lin(T.hall3, T.hall3 + 0.16, t);
-    bigHall.roof.visible = t >= T.hall3;
-    bigHall.roof.position.y = (1 - roofK) * 5;
-    const roofSq = 1 + 0.15 * Math.sin(Math.PI * lin(T.hall3 + 0.16, T.hall3 + 0.4, t));
-    bigHall.roof.scale.set(roofSq, 2 - roofSq, roofSq);
+    const hallK = Math.max(0.001, bh) * (1 + 0.06 * flameK);
+    bigHall.group.scale.set(hallK * 0.9, hallK * 1.1, hallK * 0.9);
+    // the storeys arrive one after another, each with a small bounce
+    for (const [part, at] of [[bigHall.frame, T.hallFrame], [bigHall.upper, T.hallUpper], [bigHall.roof, T.hall3]]) {
+      const k = popIn(t, at, 0.16);
+      part.visible = k > 0;
+      part.scale.set(1, Math.max(0.001, k), 1);
+    }
+    bigHall.roof.position.y = (1 - lin(T.hall3, T.hall3 + 0.1, t)) * 1.2;
+    bigHall.badgeGold.visible = t >= T.flames[0] - 0.14;
+    bigHall.badge.visible = !bigHall.badgeGold.visible;
 
     // ---- gold / mine / rival -----------------------------------------------
     const oldK = popOut(t, T.cityWall, 0.12);
@@ -994,7 +1030,7 @@ export function createWorld() {
     const [kx, kz] = kingPos(t);
     const speed = kingSpeed(t);
     const run = clamp(speed / 3);
-    const kingVisible = t < T.city + 0.1 && !(t > KING_BLINK[0] - 0.02 && t < KING_BLINK[1]);
+    const kingVisible = t < T.city + 0.1;
     king.root.visible = kingVisible;
     king.root.position.set(kx, 0, kz);
     king.root.scale.setScalar(1.12);
@@ -1030,9 +1066,9 @@ export function createWorld() {
 
     // ---- soldiers ---------------------------------------------------------
     soldiers.forEach((f, i) => {
-      const k = popIn(t, T.soldiers + i * 0.05, 0.2) * popOut(t, T.city, 0.1);
+      const k = popIn(t, 24.9 + i * 0.05, 0.2) * popOut(t, T.city, 0.1);
       f.root.visible = k > 0.01;
-      f.root.scale.setScalar(Math.max(0.001, k) * 0.9);
+      f.root.scale.setScalar(Math.max(0.001, k) * 0.8);
       const [sx, sz] = soldierPath[i](t);
       const [sx2, sz2] = soldierPath[i](t + 0.05);
       const moving = Math.hypot(sx2 - sx, sz2 - sz) > 0.01;

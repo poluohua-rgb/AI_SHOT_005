@@ -325,6 +325,8 @@ export async function renderSoundtrack(postTimes = [], sampleRate = 44100) {
   chime(T.hall2 + 0.02, [72, 76, 79, 84], 0.09, 0.04, 0.5);
   stab(T.hall3, [62, 66, 69, 74], 0.4, 0.08);
   stone(T.hall3 + 0.16, 0.5);
+  stone(T.hallFrame, 0.3);
+  stone(T.hallUpper, 0.32);
   chime(T.hall3 + 0.02, [74, 78, 81, 86], 0.09, 0.04, 0.5);
   whoosh(T.flames[0] - 0.05, 0.6, 0.3, 400, 5000);
   boom(T.flames[0] + 0.05, 0.55);
@@ -357,8 +359,8 @@ export async function renderSoundtrack(postTimes = [], sampleRate = 44100) {
   for (const t of [37.9, 37.94, 37.98, 38.02]) pop(t, 500 + (t - 37.88) * 2200, 0.16);
   tone(37.78, 400, 0.22, { to: 1300, gain: 0.08 });
   tone(37.86, 500, 0.2, { to: 1500, gain: 0.07 });
-  boom(38.5, 0.8);
-  clink(38.5, 0.25);
+  boom(38.6, 0.8);
+  clink(38.6, 0.25);
   chime(38.7, [84, 88, 91, 96], 0.08, 0.04, 0.6);
   [38.7, 38.78, 38.86, 38.95].forEach((t, i) => {
     stone(t, 0.5, -0.4 + i * 0.27);

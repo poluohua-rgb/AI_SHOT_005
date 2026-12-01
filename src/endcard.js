@@ -156,13 +156,13 @@ export function createEndCard() {
   {
     const rand = rng(23);
     // Hazy rock pillars: tall faceted columns in clusters, paler with distance.
-    for (let i = 0; i < 46; i++) {
+    for (let i = 0; i < 74; i++) {
       const far = rand();
-      const x = -70 + rand() * 140;
-      const z = -42 - far * 80;
-      const r = 8 + rand() * 9;
+      const x = -75 + rand() * 150;
+      const z = -50 - far * 80;
+      const r = 5 + rand() * 7;
       const h = 12 + rand() * 16 + far * 20 + (Math.abs(x) > 22 ? 9 : 0);
-      const tone = new THREE.Color(0x6c7cae).lerp(new THREE.Color(0x9fb1d8), far * 0.8 + rand() * 0.2);
+      const tone = new THREE.Color(0x7888bc).lerp(new THREE.Color(0xa9bae0), far * 0.8 + rand() * 0.2);
       const col = new THREE.Mesh(new THREE.CylinderGeometry(r * (0.72 + rand() * 0.18), r, h, 5, 1), new THREE.MeshLambertMaterial({ color: tone, flatShading: true }));
       col.position.set(x, h / 2, z);
       col.rotation.y = rand() * Math.PI;
@@ -243,8 +243,9 @@ export function createEndCard() {
 
   // main wall with arched doorway
   const front = new THREE.Group();
-  front.add(box(4.4, 3.7, 1.2, STONE, 0, 1.85, 0));
-  front.add(box(0.6, 3.7, 0.3, STONE_DARK, -1.25, 1.85, 0.7), box(0.6, 3.7, 0.3, STONE_DARK, 1.25, 1.85, 0.7));
+  front.add(box(4.4, 4.9, 1.2, STONE, 0, 2.45, 0));
+  front.add(box(0.6, 4.9, 0.3, STONE_DARK, -1.25, 2.45, 0.7), box(0.6, 4.9, 0.3, STONE_DARK, 1.25, 2.45, 0.7));
+  front.add(box(0.5, 0.7, 0.1, STONE_DEEP, 0, 4.1, 0.62), box(1.9, 0.14, 0.2, STONE_LIGHT, 0, 3.62, 0.66));
   front.add(box(1.9, 2.4, 0.2, STONE_DEEP, 0, 1.2, 0.62));
   {
     const arch = cyl(0.95, 0.95, 0.2, STONE_DEEP, 0, 2.4, 0.62, 16);
@@ -263,7 +264,7 @@ export function createEndCard() {
     ring.rotation.x = Math.PI / 2;
     front.add(ring);
   }
-  front.add(box(4.6, 0.3, 1.3, STONE_DARK, 0, 3.78, 0));
+  front.add(box(4.6, 0.3, 1.3, STONE_DARK, 0, 4.98, 0));
   part(at(front, 0, 0.95, 0.2), 36.8, { dustSize: 40 });
 
   // timber roof truss, later hidden by the stone gable
@@ -277,7 +278,8 @@ export function createEndCard() {
     truss.add(inner);
   }
   truss.add(box(4.4, 0.2, 0.2, 0x7d7a80, 0, 0, 0));
-  part(at(truss, 0, 5.05, 0.5), 36.86, { hide: 37.48 });
+  truss.scale.set(1, 1.3, 1);
+  part(at(truss, 0, 6.2, 0.5), 36.86, { hide: 37.48 });
 
   // tower caps
   const cap = () => grp(
@@ -288,8 +290,8 @@ export function createEndCard() {
   part(at(cap(), 2.7, 4.75, 0.75), 37.42);
 
   // gable wall + shields
-  const gableWall = grp(gable(4.5, 1.9, 1.0, STONE, 0, 0, 0), box(0.5, 0.6, 0.3, STONE_DARK, 0, 1.75, 0.45), box(0.3, 0.3, 0.3, STONE_LIGHT, 0, 2.15, 0.45));
-  part(at(gableWall, 0, 4.85, 0.3), 37.48, { dustSize: 26 });
+  const gableWall = grp(gable(4.5, 2.6, 1.0, STONE, 0, 0, 0), box(0.5, 0.6, 0.3, STONE_DARK, 0, 2.4, 0.45), box(0.3, 0.3, 0.3, STONE_LIGHT, 0, 2.8, 0.45));
+  part(at(gableWall, 0, 6.05, 0.3), 37.48, { dustSize: 26 });
   const shield = () => {
     const g = new THREE.Group();
     const shape = new THREE.Shape();
@@ -311,10 +313,10 @@ export function createEndCard() {
   // blue roof slabs sliding in from both sides
   for (const sx of [-1, 1]) {
     for (let i = 0; i < 3; i++) {
-      const slab = box(1.05, 0.2, 1.5, i % 2 ? ROOF : ROOF_DARK, 0, 0, 0);
-      slab.rotation.z = sx * -0.7;
-      const u = 0.35 + i * 0.95;
-      part(at(grp(slab), sx * (2.45 - u * 0.76), 5.0 + u * 0.64, 0.25), 37.66 + i * 0.05, { mode: 'side', from: sx * 13 });
+      const slab = box(1.22, 0.2, 1.5, i % 2 ? ROOF : ROOF_DARK, 0, 0, 0);
+      slab.rotation.z = sx * -0.857;
+      const u = 0.45 + i * 1.12;
+      part(at(grp(slab), sx * (2.5 - u * 0.655), 6.2 + u * 0.756, 0.25), 37.66 + i * 0.05, { mode: 'side', from: sx * 13 });
     }
   }
   // side wing roof (left)
@@ -335,9 +337,9 @@ export function createEndCard() {
   part(at(coneRoof(0.82), 5.6, 3.55, -0.4), 38.02);
 
   // flag pole + flag
-  const pole = cyl(0.07, 0.07, 3.0, GOLD, 0, 1.5, 0, 6);
-  const poleTop = ball(0.14, GOLD_LIGHT, 0, 3.05, 0, 0);
-  part(at(grp(pole, poleTop), 0.0, 6.6, 0.1), 37.78, { mode: 'grow' });
+  const pole = cyl(0.07, 0.07, 1.9, GOLD, 0, 0.95, 0, 6);
+  const poleTop = ball(0.14, GOLD_LIGHT, 0, 1.95, 0, 0);
+  part(at(grp(pole, poleTop), 0.0, 8.3, 0.1), 37.78, { mode: 'grow' });
   const flag = new THREE.Group();
   const flagSegs = [];
   for (let i = 0; i < 8; i++) {
@@ -348,7 +350,7 @@ export function createEndCard() {
     (i === 0 ? flag : flagSegs[i - 1]).add(pivot);
     flagSegs.push(pivot);
   }
-  part(at(flag, -0.05, 9.05, 0.1), 37.86, { mode: 'grow' });
+  part(at(flag, -0.05, 9.7, 0.1), 37.86, { mode: 'grow' });
 
   // crown emblem on the gable
   const crown = new THREE.Group();
@@ -358,10 +360,10 @@ export function createEndCard() {
   crown.traverse((o) => {
     if (o.isMesh) o.material = mat(o.material.color.getHex(), { emissive: 0x3a2400 });
   });
-  part(at(crown, 0, 5.75, 1.05), 38.5, { from: 12 });
+  part(at(crown, 0, 7.15, 1.0), 38.64, { from: 9 });
 
   // --- builder (original stand-in figure) ---------------------------------------
-  const builder = makeFigure({ body: 0x2f63e6, sleeves: 0xf1ede4, helmet: 0x767c88, moustache: 0xe8822a, bib: 0x2a55c8, legs: 0xe9e4da, boots: 0x7a4a2c, gloves: 0xf1ede4, scale: 1.12 });
+  const builder = makeFigure({ body: 0x2f63e6, sleeves: 0xf0b090, helmet: 0x41444e, moustache: 0xe8822a, bib: 0x2a55c8, legs: 0xe9e4da, boots: 0x7a4a2c, gloves: 0xf0b090, scale: 1.12 });
   builder.root.position.set(2.5, 0, 3.4);
   for (const d of dust) {
     d.x = d.x * CASTLE_SCALE + CASTLE_X;
@@ -412,21 +414,22 @@ export function createEndCard() {
     const cycle = ((lt + 0.25) % 0.45) / 0.45;
     const strike = cycle < 0.6 ? lerp(-0.5, -2.7, sstep(0, 0.6, cycle)) : lerp(-2.7, -0.5, sstep(0.6, 0.78, cycle));
     const hop = Math.max(0, Math.sin(Math.PI * lin(36.95, 37.3, t))) * 0.9;
-    const wipe = sstep(39.0, 39.3, t) * (1 - sstep(40.0, 40.3, t));
+    const wipe = 0;
     // He runs in from the foreground during the first third of a second.
     // He walks in from close to the camera with the hammer over his shoulder.
     const arrive = sstep(CUT - 0.15, CUT + 0.5, t);
-    builder.root.position.x = lerp(-0.9, 2.5, arrive);
-    builder.root.position.z = lerp(13.2, 3.4, arrive);
+    builder.root.position.x = lerp(-1.5, 2.5, arrive);
+    builder.root.position.z = lerp(15.6, 3.4, arrive);
     builder.root.rotation.y = lerp(lerp(2.75, -1.25, sstep(CUT + 0.4, CUT + 0.6, t)), 0.15, done);
     builder.root.position.y = hop + (1 - done) * Math.max(0, Math.sin(cycle * Math.PI)) * 0.06;
     const walking = arrive < 1 ? 1 : 0;
-    const cheer = Math.max(0, Math.sin(Math.PI * lin(38.4, 38.95, t)));
-    builder.root.position.y += cheer * 0.7;
+    // once the crown lands he turns round and keeps cheering with the hammer in the air
+    const cheer = sstep(38.4, 38.65, t);
+    builder.root.position.y += cheer * Math.abs(Math.sin((t - 38.4) * 5.2)) * 0.28;
     builder.pose(t * 15, walking * 0.8, {
-      armR: walking ? -2.6 : lerp(strike, -0.25 - cheer * 2.6, done),
-      armL: walking ? 0 : lerp(strike * 0.8, -2.5 * wipe - cheer * 2.6, done),
-      armLz: -0.5 * wipe * done,
+      armR: walking ? -2.6 : lerp(strike, -0.25 - cheer * (2.3 + 0.25 * Math.sin(t * 10.4)), done),
+      armL: walking ? 0 : lerp(strike * 0.8, -cheer * (2.1 + 0.25 * Math.sin(t * 10.4 + 1)), done),
+      armLz: -0.5 * cheer * done,
       lean: lerp(0.12 + (cycle > 0.6 ? 0.2 : 0), 0, done),
       lift: Math.sin(t * 3) * 0.015 * done,
     });
